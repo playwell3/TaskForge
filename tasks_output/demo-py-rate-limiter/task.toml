@@ -1,0 +1,43 @@
+schema_version = "1.4"
+artifacts = [
+    { source = "/workspace" },
+]
+
+[task]
+name = "taskforge/demo-py-rate-limiter"
+authors = [
+    { name = "TaskForge Generator", email = "engineering@taskforge.dev" },
+]
+description = "Implement an in-memory token bucket rate limiting algorithm with burst capacity and refill rate controls."
+
+[metadata]
+category = "programming"
+difficulty = "medium"
+difficulty_explanation = "Requires thread-safe token refill calculation and sliding window boundary checks."
+tags = [
+    "python",
+    "rate-limiting",
+    "middleware",
+    "concurrency",
+]
+base_commit = "7f8b9a1"
+target_commit = "c3e4d5f"
+
+[environment]
+network_mode = "public"
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+build_timeout_sec = 600.0
+
+[environment.env]
+REDIS_URL = "redis://localhost:6379/0"
+
+[agent]
+timeout_sec = 600.0
+user = "agent"
+
+[verifier]
+timeout_sec = 180.0
+environment_mode = "separate"
+user = "root"

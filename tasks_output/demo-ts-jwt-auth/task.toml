@@ -1,0 +1,43 @@
+schema_version = "1.4"
+artifacts = [
+    { source = "/workspace" },
+]
+
+[task]
+name = "taskforge/demo-ts-jwt-auth"
+authors = [
+    { name = "TaskForge Generator", email = "engineering@taskforge.dev" },
+]
+description = "Implement the abstract IAuthStrategy interface for validating Bearer tokens in incoming Express requests."
+
+[metadata]
+category = "programming"
+difficulty = "medium"
+difficulty_explanation = "Requires header token extraction, signature verification, and HTTP 401 error handling."
+tags = [
+    "typescript",
+    "express",
+    "jwt",
+    "auth",
+]
+base_commit = "HEAD"
+target_commit = "HEAD"
+
+[environment]
+network_mode = "public"
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+build_timeout_sec = 600.0
+
+[environment.env]
+ENV = "test"
+
+[agent]
+timeout_sec = 600.0
+user = "agent"
+
+[verifier]
+timeout_sec = 180.0
+environment_mode = "separate"
+user = "root"

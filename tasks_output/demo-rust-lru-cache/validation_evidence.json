@@ -1,0 +1,37 @@
+{
+  "task_id": "demo-rust-lru-cache",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "git_time_travel",
+    "base_commit": "e4a1b2c",
+    "target_commit": "f5b2c3d"
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 4,
+    "symbols_found": 4,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: Bounded LRU Cache with Capacity Eviction\n\n## Overview\nImplement an algorithmic Least Recently Used (`LRUCache`) data structure in `src/lru.rs`.\n\n## Requirements\n1. Implement struct `LRUCache<K, V>` with methods:\n   - `new(capacity: usize) -> Self`: Initialize cache with fixed capacity.\n   - `get(&mut self, key: &K) -> Option<&V>`: Return reference to value if present, marking key as most recently used.\n   - `put(&mut self, key: K, val: V)`: Insert or update key-value pair. If capacity is exceeded, evict the least recently used key.\n2. Ensure operations run in expected O(1) time complexity.\n3. Handle zero capacity and duplicate keys gracefully.\n\n## Verification\n```bash\ncargo test\n```\nAll unit tests in `tests/test_lru.rs` must pass with zero failures.\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `Some`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}

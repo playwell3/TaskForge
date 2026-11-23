@@ -1,0 +1,44 @@
+schema_version = "1.4"
+artifacts = [
+    { source = "/workspace" },
+]
+
+[task]
+name = "taskforge/demo-rust-lru-cache"
+authors = [
+    { name = "TaskForge Generator", email = "engineering@taskforge.dev" },
+]
+description = "Implement an algorithmic Least Recently Used (LRU) cache supporting O(1) get/put operations and eviction on capacity overflow."
+
+[metadata]
+category = "programming"
+difficulty = "hard"
+difficulty_explanation = "Requires hash map + doubly linked list coordination with constant-time eviction ordering."
+tags = [
+    "rust",
+    "algorithms",
+    "caching",
+    "data-structures",
+    "cli",
+]
+base_commit = "e4a1b2c"
+target_commit = "f5b2c3d"
+
+[environment]
+network_mode = "public"
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+build_timeout_sec = 600.0
+
+[environment.env]
+ENV = "test"
+
+[agent]
+timeout_sec = 600.0
+user = "agent"
+
+[verifier]
+timeout_sec = 180.0
+environment_mode = "separate"
+user = "root"

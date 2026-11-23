@@ -1,0 +1,202 @@
+"""Task generation and export router."""
+from __future__ import annotations
+
+import os
+import uuid
+from typing import List, Optional
+from fastapi import APIRouter, HTTPException, Query, status
+
+from app.ai.context_builder import ContextBuilder
+from app.ai.llm_client import LLMClient
+from app.core.ambiguity_linter import AmbiguityLinter
+from app.core.fingerprinter import Fingerprinter
+from app.schemas.api import ExportTaskResponse, GenerateTaskRequest
+from app.schemas.task import TaskCandidate, TaskDifficulty, TaskTrack
+from app.services.task_packager import TaskPackager
+from app.services.task_registry import registry
+
+router = APIRouter(prefix="/api/tasks", tags=["Tasks"])
+
+
+@router.post("/generate", response_model=TaskCandidate)
+def generate_task(request: GenerateTaskRequest) -> TaskCandidate:
+    """Generate a Harbor task candidate with strict AST context and ambiguity linting."""
+    repo_path = os.path.abspath(request.repo_path)
+    if not os.path.isdir(repo_path):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Repository not found: {repo_path}",
+        )
+
+    fingerprinter = Fingerprinter()
+    fingerprint = fingerprinter.fingerprint(repo_path)
+    context_builder = ContextBuilder()
+    llm_client = LLMClient()
+    ambiguity_linter = AmbiguityLinter(llm_client=llm_client)
+
+    task_id = f"taskforge-{request.track.value[:5]}-{uuid.uuid4().hex[:8]}"
+
+    if request.track == TaskTrack.TRACK_A_GIT_TIME_TRAVEL:
+        # Fetch analysis cached or mine commit
+        analysis = registry.get_analysis(repo_path) or {}
+        git_candidates = analysis.get("git_candidates", [])
+
+        target_candidate = None
+        if request.commit_hash:
+            target_candidate = next((c for c in git_candidates if c.get("commit_hash") == request.commit_hash), None)
+        elif git_candidates:
+            target_candidate = git_candidates[0]
+
+        if not target_candidate:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No eligible historical feature commit found in repository.",
+            )
+
+        affected = target_candidate.get("source_files", []) + target_candidate.get("test_files", [])
+        title = request.title or target_candidate.get("message", "Feature Implementation").splitlines()[0]
+
+        candidate = TaskCandidate(
+            task_id=task_id,
+            track=TaskTrack.TRACK_A_GIT_TIME_TRAVEL,
+            language=fingerprint.language,
+            title=title,
+            description=request.description or target_candidate.get("message", "Implement feature."),
+            difficulty=TaskDifficulty.MEDIUM,
+            base_commit=target_candidate.get("parent_hash", "HEAD~1"),
+            target_commit=target_candidate.get("commit_hash"),
+            affected_files=affected,
+            reference_patch=target_candidate.get("reference_patch", ""),
+            test_patch=target_candidate.get("test_patch", ""),
+            environment_fingerprint=fingerprint,
+        )
+
+        # Build compressed AST context & generate instruction
+        ast_ctx = context_builder.build_track_a_context(candidate)
+        gen_spec = llm_client.generate_instruction(ast_ctx, template_name="reverse_spec.jinja", title=title)
+
+        # Ambiguity lint and auto-patch
+        lint_res = ambiguity_linter.lint_instruction(
+            gen_spec.instruction_markdown,
+            candidate.test_patch,
+            auto_patch=True,
+        )
+        candidate.instruction_markdown = lint_res.patched_instruction or gen_spec.instruction_markdown
+
+    else:
+        # Track B: AST Frontier Seam
+        analysis = registry.get_analysis(repo_path) or {}
+        seams = analysis.get("frontier_seams", [])
+
+        target_seam = None
+        if request.seam_id:
+            target_seam = next((s for s in seams if s.get("seam_id") == request.seam_id), None)
+        elif seams:
+            target_seam = seams[0]
+
+        if not target_seam:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No architectural frontier seam found in repository.",
+            )
+
+        title = request.title or f"Implement {target_seam.get('target_symbol', 'Interface')}"
+        target_sym = target_seam.get("target_symbol", "Extension")
+        file_path = target_seam.get("file_path", "app/main.py")
+
+        # Synthesize reference & test patch for the seam contract
+        ref_patch = f"""--- a/{file_path}\n+++ b/{file_path}\n@@ -1,1 +1,4 @@\n+class {target_sym}:\n+    def execute(self) -> bool:\n+        return True\n"""
+        test_patch = f"""--- a/tests/test_extension.py\n+++ b/tests/test_extension.py\n@@ -1,1 +1,5 @@\n+def test_{target_sym.lower()}():\n+    from {file_path.replace('/', '.').replace('.py', '')} import {target_sym}\n+    ext = {target_sym}()\n+    assert ext.execute() == True\n"""
+
+        candidate = TaskCandidate(
+            task_id=task_id,
+            track=TaskTrack.TRACK_B_AST_FRONTIER_SEAM,
+            language=fingerprint.language,
+            title=title,
+            description=request.description or target_seam.get("description", "Implement architectural interface."),
+            difficulty=TaskDifficulty.MEDIUM,
+            base_commit="HEAD",
+            affected_files=[file_path, "tests/test_extension.py"],
+            reference_patch=ref_patch,
+            test_patch=test_patch,
+            environment_fingerprint=fingerprint,
+        )
+
+        from app.schemas.repo import FrontierSeam, ASTSymbolType, SeamType
+        seam_model = FrontierSeam(
+            seam_id=target_seam.get("seam_id", "seam_1"),
+            seam_type=SeamType(target_seam.get("seam_type", "abstract_interface")),
+            file_path=file_path,
+            target_symbol=target_sym,
+            target_type=ASTSymbolType(target_seam.get("target_type", "class")),
+            signature=target_seam.get("signature", f"class {target_sym}:"),
+            description=target_seam.get("description", ""),
+            proposed_contract={"target_interface": target_seam.get("proposed_contract", {}).get("target_interface", "BaseInterface")},
+        )
+        ast_ctx = context_builder.build_track_b_context(seam_model, fingerprint, task_id=task_id)
+        gen_spec = llm_client.generate_instruction(ast_ctx, template_name="seam_synthesis.jinja", title=title)
+
+        lint_res = ambiguity_linter.lint_instruction(
+            gen_spec.instruction_markdown,
+            candidate.test_patch,
+            auto_patch=True,
+        )
+        candidate.instruction_markdown = lint_res.patched_instruction or gen_spec.instruction_markdown
+
+    registry.add_task(candidate)
+    return candidate
+
+
+@router.get("", response_model=List[TaskCandidate])
+def list_tasks() -> List[TaskCandidate]:
+    """Retrieve all generated task candidates in queue."""
+    return registry.list_tasks()
+
+
+@router.get("/{task_id}", response_model=TaskCandidate)
+def get_task(task_id: str) -> TaskCandidate:
+    """Retrieve a specific task candidate by ID."""
+    task = registry.get_task(task_id)
+    if not task:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task candidate '{task_id}' not found.",
+        )
+    return task
+
+
+@router.get("/{task_id}/export", response_model=ExportTaskResponse)
+def export_task(
+    task_id: str,
+    output_dir: Optional[str] = Query(default=None, description="Target export directory"),
+    validate_lint: bool = Query(default=True, description="Run harbor lint"),
+) -> ExportTaskResponse:
+    """Export task into Harbor v1.4 directory format."""
+    task = registry.get_task(task_id)
+    if not task:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task candidate '{task_id}' not found.",
+        )
+
+    packager = TaskPackager()
+    out_base = output_dir or os.path.abspath(os.path.join(os.getcwd(), "tasks_output"))
+    os.makedirs(out_base, exist_ok=True)
+
+    package = packager.package_task(
+        candidate=task,
+        output_dir=out_base,
+        validate_lint=validate_lint,
+    )
+
+    return ExportTaskResponse(
+        task_id=task.task_id,
+        task_dir=package.task_dir,
+        task_toml_path=package.task_toml_path,
+        instruction_path=package.instruction_path,
+        dockerfile_path=package.dockerfile_path,
+        solve_script_path=package.solve_script_path,
+        test_script_path=package.test_script_path,
+        validation_evidence_path=package.validation_evidence_path,
+        lint_passed=package.lint_passed,
+    )

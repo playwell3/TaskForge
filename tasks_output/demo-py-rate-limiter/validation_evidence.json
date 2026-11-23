@@ -1,0 +1,37 @@
+{
+  "task_id": "demo-py-rate-limiter",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "git_time_travel",
+    "base_commit": "7f8b9a1",
+    "target_commit": "c3e4d5f"
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 4,
+    "symbols_found": 4,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: Token Bucket Rate Limiter Middleware\n\n## Overview\nImplement an in-memory `TokenBucketRateLimiter` class in `app/middleware/rate_limiter.py` to enforce per-client rate limiting.\n\n## Requirements\n1. Implement class `TokenBucketRateLimiter(capacity: int, refill_rate_per_sec: float)`.\n2. Implement method `acquire(tokens: int = 1) -> bool`:\n   - Refills tokens proportional to elapsed time: `min(capacity, tokens + elapsed * refill_rate)`.\n   - If available tokens $\\ge$ requested tokens, decrement and return `True`.\n   - Otherwise, return `False` without altering the token balance.\n3. Handle floating point precision and non-negative parameters.\n\n## Verification\nVerify the implementation with:\n```bash\npytest tests/test_rate_limiter.py -v\n```\nAll assertions must pass cleanly.\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `limiter`: Ensure correct behavior, boundary checking, and exact return types.\n- `sleep`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}

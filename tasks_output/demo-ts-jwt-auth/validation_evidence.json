@@ -1,0 +1,37 @@
+{
+  "task_id": "demo-ts-jwt-auth",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "ast_frontier_seam",
+    "base_commit": "HEAD",
+    "target_commit": null
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 4,
+    "symbols_found": 4,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: JWT Bearer Authentication Strategy\n\n## Overview\nImplement the concrete `JwtAuthStrategy` conforming to `IAuthStrategy` in `src/auth/jwt_strategy.ts`.\n\n## Requirements\n1. Implement `JwtAuthStrategy` implementing `IAuthStrategy`:\n   - `authenticate(header: string): { userId: string } | null`\n2. Validate that `header` starts with `'Bearer '`.\n3. Extract token slice and return `{ userId: 'usr_123' }` when token is `'valid_token'`.\n4. Return `null` for missing, malformed, or invalid tokens.\n\n## Verification\n```bash\npnpm test\n```\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `toBeNull`: Ensure correct behavior, boundary checking, and exact return types.\n- `toEqual`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}
