@@ -61,7 +61,12 @@ def _post_with_retry(
             if resp.status_code in {429, 500, 502, 503, 504} and attempt < max_retries:
                 time.sleep(1.5 * (attempt + 1))
                 continue
-            resp.raise_for_status()
+            if resp.is_error:
+                raise httpx.HTTPStatusError(
+                    f"HTTP {resp.status_code}: {resp.text[:400]}",
+                    request=resp.request,
+                    response=resp,
+                )
             return resp
         except httpx.TimeoutException:
             if attempt >= max_retries:
@@ -124,9 +129,13 @@ def _choose_via_llm(
         return _extract_choice_json(text, len(obs.choices))
 
     if provider == "ollama":
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        api_key = os.getenv("OLLAMA_API_KEY", "")
+        default_url = "https://ollama.com" if api_key else "http://localhost:11434"
+        base_url = os.getenv("OLLAMA_BASE_URL", default_url).rstrip("/")
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else None
         resp = _post_with_retry(
             f"{base_url}/api/chat",
+            headers=headers,
             json_body={
                 "model": model,
                 "stream": False,
