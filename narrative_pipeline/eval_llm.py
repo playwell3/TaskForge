@@ -51,7 +51,7 @@ def _post_with_retry(
     *,
     headers: Optional[Dict[str, str]] = None,
     json_body: Dict[str, object],
-    timeout: float = 90.0,
+    timeout: float = 300.0,
     max_retries: int = 2,
 ) -> httpx.Response:
     """POST with retry on read/connect timeouts and 429/5xx responses."""
