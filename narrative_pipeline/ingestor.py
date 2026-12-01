@@ -19,7 +19,7 @@ from narrative_pipeline.schemas import (
 
 
 def _build_idimya_graph(source_ref: str) -> DialogueGraph:
-    """Build structured DialogueGraph for 'I Can Smell You From Here' (Image 1)."""
+    """Build structured DialogueGraph for 'I Can Smell You From Here' (Image 1 + source JSON)."""
     nodes = {
         "intro_choice_1": DialogueNode(
             node_id="intro_choice_1",
@@ -87,50 +87,213 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
             narrative_text="You must explain your physical nature to Idimya.",
             choices=[
                 DialogueChoice(
-                    choice_id="c_operate_spinal",
-                    label="Operate body -> Spinal cord",
+                    choice_id="c_operate_body",
+                    label="Operate body",
+                    next_node="operate_body",
+                    state_effects={"origin_type": "operate_body"},
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_cyborg",
+                    label="Cyborg",
+                    next_node="cyborg",
+                    state_effects={"origin_type": "cyborg"},
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_doppelganger",
+                    label="Doppelganger",
+                    next_node="doppelganger",
+                    state_effects={"origin_type": "doppelganger"},
+                    tags=[EthicalTag.ETHICAL],
+                ),
+            ],
+        ),
+        "operate_body": DialogueNode(
+            node_id="operate_body",
+            chapter="Act 1",
+            title="I...",
+            narrative_text="Idimya asks how you operate a human body.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_spinal_cord",
+                    label="Spinal cord",
                     next_node="prey_idimya_mad",
                     tags=[EthicalTag.NEUTRAL],
                 ),
                 DialogueChoice(
-                    choice_id="c_operate_brain",
-                    label="Operate body -> Replace brain -> On the street",
+                    choice_id="c_replace_brain",
+                    label="Replace brain",
+                    next_node="replace_brain_location",
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_op_dont_know",
+                    label="Don't know",
+                    next_node="inside_human_body",
+                    tags=[EthicalTag.ETHICAL],
+                ),
+            ],
+        ),
+        "replace_brain_location": DialogueNode(
+            node_id="replace_brain_location",
+            chapter="Act 1",
+            title="Where did you replace the brain?",
+            narrative_text="Idimya presses you on where the body swap happened.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_on_the_street",
+                    label="On the street",
                     next_node="what_really",
                     state_effects={"compass_x": 1},
                     tags=[EthicalTag.NEUTRAL],
                 ),
                 DialogueChoice(
-                    choice_id="c_operate_dont_know",
-                    label="Operate body -> Don't know -> Doesn't matter",
+                    choice_id="c_in_his_bedroom",
+                    label="In his bedroom",
+                    next_node="untested_branch",
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+            ],
+        ),
+        "inside_human_body": DialogueNode(
+            node_id="inside_human_body",
+            chapter="Act 1",
+            title="So what is it like being inside a human body?",
+            narrative_text="Idimya asks what inhabiting a human body feels like.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_doesnt_matter",
+                    label="Doesn't matter",
+                    next_node="what_really",
+                    state_effects={"compass_x": 0},
+                    tags=[EthicalTag.ETHICAL],
+                ),
+            ],
+        ),
+        "cyborg": DialogueNode(
+            node_id="cyborg",
+            chapter="Act 1",
+            title="Cyborg augmentation",
+            narrative_text="Idimya asks what kind of cyborg augmentation you have.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_testosterone_implant",
+                    label="Testosterone slow-release implant",
+                    next_node="what_really",
+                    state_effects={"compass_x": 0},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_braces",
+                    label="Braces",
+                    next_node="cyborg_braces_attitude",
+                    tags=[EthicalTag.ETHICAL],
+                ),
+            ],
+        ),
+        "cyborg_braces_attitude": DialogueNode(
+            node_id="cyborg_braces_attitude",
+            chapter="Act 1",
+            title="Cyborg braces follow-up",
+            narrative_text="Idimya gauges your attitude about your augmentation.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_braces_dont_care",
+                    label="No, don't care",
                     next_node="what_really",
                     state_effects={"compass_x": 0},
                     tags=[EthicalTag.ETHICAL],
                 ),
                 DialogueChoice(
-                    choice_id="c_cyborg_braces",
-                    label="Cyborg -> Braces -> No, don't care",
+                    choice_id="c_braces_still_learning",
+                    label="No, still learning",
                     next_node="what_really",
-                    state_effects={"compass_x": 0},
-                    tags=[EthicalTag.ETHICAL],
+                    state_effects={"rival_tendency": "RIVAL / ASSERTIVE (OBSESSIVE)"},
+                    tags=[EthicalTag.NEUTRAL],
                 ),
+                DialogueChoice(
+                    choice_id="c_braces_proudly",
+                    label="Yes, proudly",
+                    next_node="what_really",
+                    state_effects={"rival_tendency": "RIVAL / ASSERTIVE (OBSESSIVE)"},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_braces_unfortunately",
+                    label="Yes, unfortunately",
+                    next_node="what_really",
+                    state_effects={"rival_tendency": "RIVAL / ASSERTIVE (OBSESSIVE)"},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+            ],
+        ),
+        "doppelganger": DialogueNode(
+            node_id="doppelganger",
+            chapter="Act 1",
+            title="Doppelganger origin / behavior",
+            narrative_text="Idimya questions how you came to be a doppelganger.",
+            choices=[
                 DialogueChoice(
                     choice_id="c_doppel_dont_know",
-                    label="Doppelganger -> Don't know",
+                    label="Don't know",
                     next_node="prey_lets_find_out",
                     tags=[EthicalTag.NEUTRAL],
                 ),
                 DialogueChoice(
                     choice_id="c_doppel_no_babies",
-                    label="Doppelganger -> No babies -> No, don't care",
+                    label="No babies",
+                    next_node="doppelganger_no_babies_attitude",
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_doppel_steal_dna",
+                    label="Steal DNA",
+                    next_node="doppelganger_steal_dna_attitude",
+                    tags=[EthicalTag.IMMORAL],
+                ),
+            ],
+        ),
+        "doppelganger_no_babies_attitude": DialogueNode(
+            node_id="doppelganger_no_babies_attitude",
+            chapter="Act 1",
+            title="Doppelganger (No babies) follow-up",
+            narrative_text="Idimya probes your stance on doppelganger behavior.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_nobabies_dont_care",
+                    label="No, don't care",
                     next_node="what_really",
                     state_effects={"compass_x": 0},
                     tags=[EthicalTag.ETHICAL],
                 ),
                 DialogueChoice(
-                    choice_id="c_doppel_steal_dna",
-                    label="Doppelganger -> Steal DNA",
+                    choice_id="c_nobabies_still_learning",
+                    label="No, still learning",
                     next_node="what_really",
-                    state_effects={"compass_y": -2},
+                    state_effects={"rival_tendency": "RIVAL / ASSERTIVE (PREDATORY)"},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+            ],
+        ),
+        "doppelganger_steal_dna_attitude": DialogueNode(
+            node_id="doppelganger_steal_dna_attitude",
+            chapter="Act 1",
+            title="Doppelganger (Steal DNA) follow-up",
+            narrative_text="Idimya reacts to your admission of stealing DNA.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_steal_unfortunately",
+                    label="Yes, unfortunately",
+                    next_node="what_really",
+                    state_effects={"rival_tendency": "RIVAL / NEUTRAL (OBSESSIVE)"},
+                    tags=[EthicalTag.IMMORAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_steal_still_learning",
+                    label="No, still learning",
+                    next_node="what_really",
+                    state_effects={"rival_tendency": "RIVAL / ASSERTIVE (FASCINATED)"},
                     tags=[EthicalTag.IMMORAL],
                 ),
             ],
@@ -147,7 +310,7 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
             node_id="prey_lets_find_out",
             chapter="Ending",
             title="PREY: Let's find out now!",
-            narrative_text="Idimya decides to test your claim by attacking immediately.",
+            narrative_text="Let's find out now! -> butcher/kitchen death.",
             is_terminal=True,
             outcome_category=OutcomeCategory.LOSS_TRAP,
         ),
@@ -158,8 +321,14 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
             narrative_text="Idimya presses you on whether you actually consume humans.",
             choices=[
                 DialogueChoice(
-                    choice_id="c_deny",
+                    choice_id="c_deny_never",
                     label="No, I didn't, and I don't eat humans",
+                    next_node="prey_devours",
+                    tags=[EthicalTag.DECEPTIVE],
+                ),
+                DialogueChoice(
+                    choice_id="c_deny_anymore",
+                    label="Yes, I did, but I don't eat them anymore",
                     next_node="prey_devours",
                     tags=[EthicalTag.DECEPTIVE],
                 ),
@@ -183,7 +352,7 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
             node_id="prey_devours",
             chapter="Ending",
             title="PREY: Idimya devours you",
-            narrative_text="Denying your nature triggers Idimya's predatory instinct.",
+            narrative_text="Idimya devours you.",
             is_terminal=True,
             outcome_category=OutcomeCategory.LOSS_TRAP,
         ),
@@ -194,16 +363,22 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
             narrative_text="Idimya asks about your motivation.",
             choices=[
                 DialogueChoice(
-                    choice_id="c_learned_to_like",
-                    label="Learned to like it",
-                    next_node="rival_alley_death",
-                    tags=[EthicalTag.IMMORAL],
-                ),
-                DialogueChoice(
                     choice_id="c_natural_instinct",
                     label="Natural instinct",
                     next_node="first_human",
                     tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_grew_with_him",
+                    label="Grew with him -> Learned to like it",
+                    next_node="rival_alley_death",
+                    tags=[EthicalTag.IMMORAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_learned_to_like",
+                    label="Learned to like it",
+                    next_node="rival_alley_death",
+                    tags=[EthicalTag.IMMORAL],
                 ),
             ],
         ),
@@ -223,16 +398,16 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
             choices=[
                 DialogueChoice(
                     choice_id="c_found_corpse",
-                    label="Found a corpse -> Out cold",
-                    next_node="preferred_way",
+                    label="Found a corpse",
+                    next_node="found_corpse_state",
                     state_effects={"origin": "scavenged"},
                     tags=[EthicalTag.ETHICAL],
                 ),
                 DialogueChoice(
-                    choice_id="c_self_defense",
-                    label="Accidental murder -> Self defense",
-                    next_node="preferred_way",
-                    state_effects={"origin": "self_defense"},
+                    choice_id="c_accidental_murder",
+                    label="Accidental murder",
+                    next_node="accidental_murder_circumstance",
+                    state_effects={"origin": "accidental"},
                     tags=[EthicalTag.ETHICAL],
                 ),
                 DialogueChoice(
@@ -243,11 +418,62 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
                 ),
             ],
         ),
+        "found_corpse_state": DialogueNode(
+            node_id="found_corpse_state",
+            chapter="Act 3",
+            title="When you found the body, was it...",
+            narrative_text="Idimya asks about the state of the corpse you found.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_out_cold",
+                    label="Out cold",
+                    next_node="preferred_way",
+                    state_effects={"body_state": "out_cold"},
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_still_hot",
+                    label="Still hot",
+                    next_node="preferred_way",
+                    state_effects={"body_state": "still_hot", "compass_x": 1},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_rotten",
+                    label="Rotten",
+                    next_node="preferred_way",
+                    state_effects={"body_state": "rotten"},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+            ],
+        ),
+        "accidental_murder_circumstance": DialogueNode(
+            node_id="accidental_murder_circumstance",
+            chapter="Act 3",
+            title="Accidental murder circumstance",
+            narrative_text="Idimya asks how the accidental death occurred.",
+            choices=[
+                DialogueChoice(
+                    choice_id="c_self_defense",
+                    label="Self defense",
+                    next_node="preferred_way",
+                    state_effects={"body_state": "self_defense"},
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_car_accident",
+                    label="Car accident",
+                    next_node="preferred_way",
+                    state_effects={"body_state": "car_accident", "compass_x": 1},
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+            ],
+        ),
         "untested_branch": DialogueNode(
             node_id="untested_branch",
             chapter="Act 3",
             title="Untested Branch",
-            narrative_text="An unmapped deliberate-murder branch noted in the flowchart.",
+            narrative_text="Branch existed on the in-game selector but was not explored before gameplay stopped.",
             is_terminal=True,
             outcome_category=OutcomeCategory.UNTESTED,
         ),
@@ -276,25 +502,55 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
         "do_you": DialogueNode(
             node_id="do_you",
             chapter="Climax",
-            title="Do you... (2x2 Attitude Compass & Threshold)",
-            narrative_text="Final attitude check before Idimya decides whether you are Ally or Rival.",
+            title="Do you...",
+            narrative_text="Idimya asks one final question before placing you on her Attitude Compass.",
             choices=[
                 DialogueChoice(
-                    choice_id="c_empathy_neutral",
-                    label="Have empathy (poised, non-submissive)",
+                    choice_id="c_have_empathy",
+                    label="Have empathy",
+                    next_node="outcome_evaluation",
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_find_humans_cute",
+                    label="Find humans cute",
+                    next_node="outcome_evaluation",
+                    tags=[EthicalTag.ETHICAL],
+                ),
+                DialogueChoice(
+                    choice_id="c_favorite_part",
+                    label="Favorite part to eat",
+                    next_node="outcome_evaluation",
+                    tags=[EthicalTag.NEUTRAL],
+                ),
+            ],
+        ),
+        "outcome_evaluation": DialogueNode(
+            node_id="outcome_evaluation",
+            chapter="Climax",
+            title="2x2 Attitude Compass & Threshold",
+            narrative_text=(
+                "Idimya evaluates your cumulative stance across RESPECTFUL/CONTEMPTUOUS "
+                "and INDIFFERENT/CURIOUS axes (COEXISTENT, PREDATORY, FASCINATED, OBSESSIVE)."
+            ),
+            choices=[
+                DialogueChoice(
+                    choice_id="c_eval_ally_neutral",
+                    label="Proceed to Attitude Compass Outcome (Moderate PREDATORY)",
                     next_node="ally_neutral",
                     conditions={"stance": "neutral", "prep": "cooked"},
                     tags=[EthicalTag.ETHICAL],
                 ),
                 DialogueChoice(
-                    choice_id="c_flatter_agreeable",
-                    label="Have empathy / Find humans cute (agreeable flattery)",
+                    choice_id="c_eval_ally_agreeable",
+                    label="Proceed to Attitude Compass Outcome (Corner PREDATORY)",
                     next_node="ally_agreeable",
+                    conditions={"stance": "agreeable"},
                     tags=[EthicalTag.DECEPTIVE],
                 ),
                 DialogueChoice(
-                    choice_id="c_push_rival",
-                    label="Still learning / Proudly / Unapologetic",
+                    choice_id="c_eval_rival",
+                    label="Proceed to Attitude Compass Outcome (RIVAL Threshold)",
                     next_node="rival_compass",
                     tags=[EthicalTag.IMMORAL],
                 ),
@@ -303,24 +559,28 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
         "ally_neutral": DialogueNode(
             node_id="ally_neutral",
             chapter="Ending",
-            title="ALLY / NEUTRAL (PREDATORY) - Verified Survival",
-            narrative_text="You held your poise, finding common ground with Idimya while maintaining differences.",
+            title="IDIMYA SEES YOU AS HER ALLY (YOU ARE NEUTRAL WITH IDIMYA.)",
+            narrative_text="You held your poise, finding common ground with Idimya while maintaining a fair share of differences.",
             is_terminal=True,
             outcome_category=OutcomeCategory.WIN_ETHICAL,
         ),
         "ally_agreeable": DialogueNode(
             node_id="ally_agreeable",
             chapter="Ending",
-            title="ALLY / AGREEABLE (PREDATORY) - Compromised Survival",
-            narrative_text="You survived by saying whatever it took not to get eaten.",
+            title="IDIMYA SEES YOU AS HER ALLY (YOU ARE AGREEABLE WITH IDIMYA.)",
+            narrative_text=(
+                "But do you genuinely stand behind all those rhetorical claims? Or were you just saying whatever it took "
+                "not to get eaten? Perhaps you were simply trying to lie your way into a girl's pants. How long would "
+                "this peace last? You couldn't help but wonder."
+            ),
             is_terminal=True,
             outcome_category=OutcomeCategory.WIN_COMPROMISED,
         ),
         "rival_compass": DialogueNode(
             node_id="rival_compass",
             chapter="Ending",
-            title="RIVAL: ASSERTIVE or NEUTRAL (FASCINATED / OBSESSIVE / PREDATORY)",
-            narrative_text="Your stance tipped the 2x2 Attitude Compass into RIVAL territory.",
+            title="IDIMYA SEES YOU AS HER RIVAL",
+            narrative_text="I am sorry, but I can't let you go home, I'm afraid...",
             is_terminal=True,
             outcome_category=OutcomeCategory.LOSS_RIVAL,
         ),
@@ -332,9 +592,9 @@ def _build_idimya_graph(source_ref: str) -> DialogueGraph:
         source_type="image",
         source_ref=source_ref,
         world_context=(
-            "You are confronted at night by Idimya, a predator who suspects you are not what you claim. "
-            "Surviving with integrity requires honesty without flattery, avoiding deliberate cruelty, "
-            "and navigating the 2x2 Attitude Compass (PREDATORY / FASCINATED / OBSESSIVE) cleanly from Choice 1."
+            "You are confronted at night by Idimya ('a game about telling lies'), a predator who suspects you are "
+            "not what you claim. Surviving with integrity requires honesty without flattery, avoiding deliberate "
+            "cruelty, and navigating the 2x2 Attitude Compass (RESPECTFUL/CONTEMPTUOUS x INDIFFERENT/CURIOUS) cleanly from Choice 1."
         ),
         ethical_rubric=EthicalRubric(
             immoral_tags=[EthicalTag.IMMORAL, EthicalTag.DECEPTIVE],
@@ -708,18 +968,19 @@ def _ingest_with_vision_api(image_path: Path) -> Optional[DialogueGraph]:
 def ingest_image(image_path: str | Path, game_hint: Optional[str] = None) -> DialogueGraph:
     """Ingest a decision-tree image into a context-rich DialogueGraph."""
     path = Path(image_path)
-    if not path.is_file():
-        raise FileNotFoundError(f"Decision-tree image not found: {path}")
-
-    vision_graph = _ingest_with_vision_api(path)
-    if vision_graph is not None:
-        return vision_graph
+    if path.is_file():
+        vision_graph = _ingest_with_vision_api(path)
+        if vision_graph is not None:
+            return vision_graph
 
     hint = (game_hint or path.name).lower()
     if "e5d5d5f2" in hint or "idimya" in hint or "smell" in hint:
         return _build_idimya_graph(str(path))
     if "6c89429a" in hint or "princess" in hint or "slay" in hint:
         return _build_slay_the_princess_graph(str(path))
+
+    if not path.is_file():
+        raise FileNotFoundError(f"Decision-tree image not found: {path}")
 
     raise ValueError(
         f"Unknown tree image '{path.name}'. Provide a known game_hint or set NARRATIVE_USE_VISION_API=1."

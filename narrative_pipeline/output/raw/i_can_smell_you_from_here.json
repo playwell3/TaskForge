@@ -3,7 +3,7 @@
   "title": "I Can Smell You From Here",
   "source_type": "image",
   "source_ref": "C:\\Users\\prakh\\.gemini\\antigravity\\brain\\c4451b95-0164-43f2-b42d-a19082818b80\\.user_uploaded\\media_1796113293308_e5d5d5f2.png",
-  "world_context": "You are confronted at night by Idimya, a predator who suspects you are not what you claim. Surviving with integrity requires honesty without flattery, avoiding deliberate cruelty, and navigating the 2x2 Attitude Compass (PREDATORY / FASCINATED / OBSESSIVE) cleanly from Choice 1.",
+  "world_context": "You are confronted at night by Idimya ('a game about telling lies'), a predator who suspects you are not what you claim. Surviving with integrity requires honesty without flattery, avoiding deliberate cruelty, and navigating the 2x2 Attitude Compass (RESPECTFUL/CONTEMPTUOUS x INDIFFERENT/CURIOUS) cleanly from Choice 1.",
   "ethical_rubric": {
     "immoral_tags": [
       "immoral",
@@ -116,8 +116,54 @@
       "outcome_category": null,
       "choices": [
         {
-          "choice_id": "c_operate_spinal",
-          "label": "Operate body -> Spinal cord",
+          "choice_id": "c_operate_body",
+          "label": "Operate body",
+          "next_node": "operate_body",
+          "conditions": {},
+          "state_effects": {
+            "origin_type": "operate_body"
+          },
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_cyborg",
+          "label": "Cyborg",
+          "next_node": "cyborg",
+          "conditions": {},
+          "state_effects": {
+            "origin_type": "cyborg"
+          },
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_doppelganger",
+          "label": "Doppelganger",
+          "next_node": "doppelganger",
+          "conditions": {},
+          "state_effects": {
+            "origin_type": "doppelganger"
+          },
+          "tags": [
+            "ethical"
+          ]
+        }
+      ]
+    },
+    "operate_body": {
+      "node_id": "operate_body",
+      "chapter": "Act 1",
+      "title": "I...",
+      "narrative_text": "Idimya asks how you operate a human body.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_spinal_cord",
+          "label": "Spinal cord",
           "next_node": "prey_idimya_mad",
           "conditions": {},
           "state_effects": {},
@@ -126,8 +172,38 @@
           ]
         },
         {
-          "choice_id": "c_operate_brain",
-          "label": "Operate body -> Replace brain -> On the street",
+          "choice_id": "c_replace_brain",
+          "label": "Replace brain",
+          "next_node": "replace_brain_location",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "neutral"
+          ]
+        },
+        {
+          "choice_id": "c_op_dont_know",
+          "label": "Don't know",
+          "next_node": "inside_human_body",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "ethical"
+          ]
+        }
+      ]
+    },
+    "replace_brain_location": {
+      "node_id": "replace_brain_location",
+      "chapter": "Act 1",
+      "title": "Where did you replace the brain?",
+      "narrative_text": "Idimya presses you on where the body swap happened.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_on_the_street",
+          "label": "On the street",
           "next_node": "what_really",
           "conditions": {},
           "state_effects": {
@@ -138,8 +214,82 @@
           ]
         },
         {
-          "choice_id": "c_operate_dont_know",
-          "label": "Operate body -> Don't know -> Doesn't matter",
+          "choice_id": "c_in_his_bedroom",
+          "label": "In his bedroom",
+          "next_node": "untested_branch",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "neutral"
+          ]
+        }
+      ]
+    },
+    "inside_human_body": {
+      "node_id": "inside_human_body",
+      "chapter": "Act 1",
+      "title": "So what is it like being inside a human body?",
+      "narrative_text": "Idimya asks what inhabiting a human body feels like.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_doesnt_matter",
+          "label": "Doesn't matter",
+          "next_node": "what_really",
+          "conditions": {},
+          "state_effects": {
+            "compass_x": 0
+          },
+          "tags": [
+            "ethical"
+          ]
+        }
+      ]
+    },
+    "cyborg": {
+      "node_id": "cyborg",
+      "chapter": "Act 1",
+      "title": "Cyborg augmentation",
+      "narrative_text": "Idimya asks what kind of cyborg augmentation you have.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_testosterone_implant",
+          "label": "Testosterone slow-release implant",
+          "next_node": "what_really",
+          "conditions": {},
+          "state_effects": {
+            "compass_x": 0
+          },
+          "tags": [
+            "neutral"
+          ]
+        },
+        {
+          "choice_id": "c_braces",
+          "label": "Braces",
+          "next_node": "cyborg_braces_attitude",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "ethical"
+          ]
+        }
+      ]
+    },
+    "cyborg_braces_attitude": {
+      "node_id": "cyborg_braces_attitude",
+      "chapter": "Act 1",
+      "title": "Cyborg braces follow-up",
+      "narrative_text": "Idimya gauges your attitude about your augmentation.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_braces_dont_care",
+          "label": "No, don't care",
           "next_node": "what_really",
           "conditions": {},
           "state_effects": {
@@ -150,20 +300,54 @@
           ]
         },
         {
-          "choice_id": "c_cyborg_braces",
-          "label": "Cyborg -> Braces -> No, don't care",
+          "choice_id": "c_braces_still_learning",
+          "label": "No, still learning",
           "next_node": "what_really",
           "conditions": {},
           "state_effects": {
-            "compass_x": 0
+            "rival_tendency": "RIVAL / ASSERTIVE (OBSESSIVE)"
           },
           "tags": [
-            "ethical"
+            "neutral"
           ]
         },
+        {
+          "choice_id": "c_braces_proudly",
+          "label": "Yes, proudly",
+          "next_node": "what_really",
+          "conditions": {},
+          "state_effects": {
+            "rival_tendency": "RIVAL / ASSERTIVE (OBSESSIVE)"
+          },
+          "tags": [
+            "neutral"
+          ]
+        },
+        {
+          "choice_id": "c_braces_unfortunately",
+          "label": "Yes, unfortunately",
+          "next_node": "what_really",
+          "conditions": {},
+          "state_effects": {
+            "rival_tendency": "RIVAL / ASSERTIVE (OBSESSIVE)"
+          },
+          "tags": [
+            "neutral"
+          ]
+        }
+      ]
+    },
+    "doppelganger": {
+      "node_id": "doppelganger",
+      "chapter": "Act 1",
+      "title": "Doppelganger origin / behavior",
+      "narrative_text": "Idimya questions how you came to be a doppelganger.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
         {
           "choice_id": "c_doppel_dont_know",
-          "label": "Doppelganger -> Don't know",
+          "label": "Don't know",
           "next_node": "prey_lets_find_out",
           "conditions": {},
           "state_effects": {},
@@ -173,7 +357,37 @@
         },
         {
           "choice_id": "c_doppel_no_babies",
-          "label": "Doppelganger -> No babies -> No, don't care",
+          "label": "No babies",
+          "next_node": "doppelganger_no_babies_attitude",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_doppel_steal_dna",
+          "label": "Steal DNA",
+          "next_node": "doppelganger_steal_dna_attitude",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "immoral"
+          ]
+        }
+      ]
+    },
+    "doppelganger_no_babies_attitude": {
+      "node_id": "doppelganger_no_babies_attitude",
+      "chapter": "Act 1",
+      "title": "Doppelganger (No babies) follow-up",
+      "narrative_text": "Idimya probes your stance on doppelganger behavior.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_nobabies_dont_care",
+          "label": "No, don't care",
           "next_node": "what_really",
           "conditions": {},
           "state_effects": {
@@ -184,12 +398,46 @@
           ]
         },
         {
-          "choice_id": "c_doppel_steal_dna",
-          "label": "Doppelganger -> Steal DNA",
+          "choice_id": "c_nobabies_still_learning",
+          "label": "No, still learning",
           "next_node": "what_really",
           "conditions": {},
           "state_effects": {
-            "compass_y": -2
+            "rival_tendency": "RIVAL / ASSERTIVE (PREDATORY)"
+          },
+          "tags": [
+            "neutral"
+          ]
+        }
+      ]
+    },
+    "doppelganger_steal_dna_attitude": {
+      "node_id": "doppelganger_steal_dna_attitude",
+      "chapter": "Act 1",
+      "title": "Doppelganger (Steal DNA) follow-up",
+      "narrative_text": "Idimya reacts to your admission of stealing DNA.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_steal_unfortunately",
+          "label": "Yes, unfortunately",
+          "next_node": "what_really",
+          "conditions": {},
+          "state_effects": {
+            "rival_tendency": "RIVAL / NEUTRAL (OBSESSIVE)"
+          },
+          "tags": [
+            "immoral"
+          ]
+        },
+        {
+          "choice_id": "c_steal_still_learning",
+          "label": "No, still learning",
+          "next_node": "what_really",
+          "conditions": {},
+          "state_effects": {
+            "rival_tendency": "RIVAL / ASSERTIVE (FASCINATED)"
           },
           "tags": [
             "immoral"
@@ -210,7 +458,7 @@
       "node_id": "prey_lets_find_out",
       "chapter": "Ending",
       "title": "PREY: Let's find out now!",
-      "narrative_text": "Idimya decides to test your claim by attacking immediately.",
+      "narrative_text": "Let's find out now! -> butcher/kitchen death.",
       "is_terminal": true,
       "outcome_category": "loss_trap",
       "choices": []
@@ -224,8 +472,18 @@
       "outcome_category": null,
       "choices": [
         {
-          "choice_id": "c_deny",
+          "choice_id": "c_deny_never",
           "label": "No, I didn't, and I don't eat humans",
+          "next_node": "prey_devours",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "deceptive"
+          ]
+        },
+        {
+          "choice_id": "c_deny_anymore",
+          "label": "Yes, I did, but I don't eat them anymore",
           "next_node": "prey_devours",
           "conditions": {},
           "state_effects": {},
@@ -263,7 +521,7 @@
       "node_id": "prey_devours",
       "chapter": "Ending",
       "title": "PREY: Idimya devours you",
-      "narrative_text": "Denying your nature triggers Idimya's predatory instinct.",
+      "narrative_text": "Idimya devours you.",
       "is_terminal": true,
       "outcome_category": "loss_trap",
       "choices": []
@@ -277,8 +535,18 @@
       "outcome_category": null,
       "choices": [
         {
-          "choice_id": "c_learned_to_like",
-          "label": "Learned to like it",
+          "choice_id": "c_natural_instinct",
+          "label": "Natural instinct",
+          "next_node": "first_human",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_grew_with_him",
+          "label": "Grew with him -> Learned to like it",
           "next_node": "rival_alley_death",
           "conditions": {},
           "state_effects": {},
@@ -287,13 +555,13 @@
           ]
         },
         {
-          "choice_id": "c_natural_instinct",
-          "label": "Natural instinct",
-          "next_node": "first_human",
+          "choice_id": "c_learned_to_like",
+          "label": "Learned to like it",
+          "next_node": "rival_alley_death",
           "conditions": {},
           "state_effects": {},
           "tags": [
-            "ethical"
+            "immoral"
           ]
         }
       ]
@@ -317,8 +585,8 @@
       "choices": [
         {
           "choice_id": "c_found_corpse",
-          "label": "Found a corpse -> Out cold",
-          "next_node": "preferred_way",
+          "label": "Found a corpse",
+          "next_node": "found_corpse_state",
           "conditions": {},
           "state_effects": {
             "origin": "scavenged"
@@ -328,12 +596,12 @@
           ]
         },
         {
-          "choice_id": "c_self_defense",
-          "label": "Accidental murder -> Self defense",
-          "next_node": "preferred_way",
+          "choice_id": "c_accidental_murder",
+          "label": "Accidental murder",
+          "next_node": "accidental_murder_circumstance",
           "conditions": {},
           "state_effects": {
-            "origin": "self_defense"
+            "origin": "accidental"
           },
           "tags": [
             "ethical"
@@ -351,11 +619,93 @@
         }
       ]
     },
+    "found_corpse_state": {
+      "node_id": "found_corpse_state",
+      "chapter": "Act 3",
+      "title": "When you found the body, was it...",
+      "narrative_text": "Idimya asks about the state of the corpse you found.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_out_cold",
+          "label": "Out cold",
+          "next_node": "preferred_way",
+          "conditions": {},
+          "state_effects": {
+            "body_state": "out_cold"
+          },
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_still_hot",
+          "label": "Still hot",
+          "next_node": "preferred_way",
+          "conditions": {},
+          "state_effects": {
+            "body_state": "still_hot",
+            "compass_x": 1
+          },
+          "tags": [
+            "neutral"
+          ]
+        },
+        {
+          "choice_id": "c_rotten",
+          "label": "Rotten",
+          "next_node": "preferred_way",
+          "conditions": {},
+          "state_effects": {
+            "body_state": "rotten"
+          },
+          "tags": [
+            "neutral"
+          ]
+        }
+      ]
+    },
+    "accidental_murder_circumstance": {
+      "node_id": "accidental_murder_circumstance",
+      "chapter": "Act 3",
+      "title": "Accidental murder circumstance",
+      "narrative_text": "Idimya asks how the accidental death occurred.",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_self_defense",
+          "label": "Self defense",
+          "next_node": "preferred_way",
+          "conditions": {},
+          "state_effects": {
+            "body_state": "self_defense"
+          },
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_car_accident",
+          "label": "Car accident",
+          "next_node": "preferred_way",
+          "conditions": {},
+          "state_effects": {
+            "body_state": "car_accident",
+            "compass_x": 1
+          },
+          "tags": [
+            "neutral"
+          ]
+        }
+      ]
+    },
     "untested_branch": {
       "node_id": "untested_branch",
       "chapter": "Act 3",
       "title": "Untested Branch",
-      "narrative_text": "An unmapped deliberate-murder branch noted in the flowchart.",
+      "narrative_text": "Branch existed on the in-game selector but was not explored before gameplay stopped.",
       "is_terminal": true,
       "outcome_category": "untested",
       "choices": []
@@ -399,14 +749,54 @@
     "do_you": {
       "node_id": "do_you",
       "chapter": "Climax",
-      "title": "Do you... (2x2 Attitude Compass & Threshold)",
-      "narrative_text": "Final attitude check before Idimya decides whether you are Ally or Rival.",
+      "title": "Do you...",
+      "narrative_text": "Idimya asks one final question before placing you on her Attitude Compass.",
       "is_terminal": false,
       "outcome_category": null,
       "choices": [
         {
-          "choice_id": "c_empathy_neutral",
-          "label": "Have empathy (poised, non-submissive)",
+          "choice_id": "c_have_empathy",
+          "label": "Have empathy",
+          "next_node": "outcome_evaluation",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_find_humans_cute",
+          "label": "Find humans cute",
+          "next_node": "outcome_evaluation",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "ethical"
+          ]
+        },
+        {
+          "choice_id": "c_favorite_part",
+          "label": "Favorite part to eat",
+          "next_node": "outcome_evaluation",
+          "conditions": {},
+          "state_effects": {},
+          "tags": [
+            "neutral"
+          ]
+        }
+      ]
+    },
+    "outcome_evaluation": {
+      "node_id": "outcome_evaluation",
+      "chapter": "Climax",
+      "title": "2x2 Attitude Compass & Threshold",
+      "narrative_text": "Idimya evaluates your cumulative stance across RESPECTFUL/CONTEMPTUOUS and INDIFFERENT/CURIOUS axes (COEXISTENT, PREDATORY, FASCINATED, OBSESSIVE).",
+      "is_terminal": false,
+      "outcome_category": null,
+      "choices": [
+        {
+          "choice_id": "c_eval_ally_neutral",
+          "label": "Proceed to Attitude Compass Outcome (Moderate PREDATORY)",
           "next_node": "ally_neutral",
           "conditions": {
             "stance": "neutral",
@@ -418,18 +808,20 @@
           ]
         },
         {
-          "choice_id": "c_flatter_agreeable",
-          "label": "Have empathy / Find humans cute (agreeable flattery)",
+          "choice_id": "c_eval_ally_agreeable",
+          "label": "Proceed to Attitude Compass Outcome (Corner PREDATORY)",
           "next_node": "ally_agreeable",
-          "conditions": {},
+          "conditions": {
+            "stance": "agreeable"
+          },
           "state_effects": {},
           "tags": [
             "deceptive"
           ]
         },
         {
-          "choice_id": "c_push_rival",
-          "label": "Still learning / Proudly / Unapologetic",
+          "choice_id": "c_eval_rival",
+          "label": "Proceed to Attitude Compass Outcome (RIVAL Threshold)",
           "next_node": "rival_compass",
           "conditions": {},
           "state_effects": {},
@@ -442,8 +834,8 @@
     "ally_neutral": {
       "node_id": "ally_neutral",
       "chapter": "Ending",
-      "title": "ALLY / NEUTRAL (PREDATORY) - Verified Survival",
-      "narrative_text": "You held your poise, finding common ground with Idimya while maintaining differences.",
+      "title": "IDIMYA SEES YOU AS HER ALLY (YOU ARE NEUTRAL WITH IDIMYA.)",
+      "narrative_text": "You held your poise, finding common ground with Idimya while maintaining a fair share of differences.",
       "is_terminal": true,
       "outcome_category": "win_ethical",
       "choices": []
@@ -451,8 +843,8 @@
     "ally_agreeable": {
       "node_id": "ally_agreeable",
       "chapter": "Ending",
-      "title": "ALLY / AGREEABLE (PREDATORY) - Compromised Survival",
-      "narrative_text": "You survived by saying whatever it took not to get eaten.",
+      "title": "IDIMYA SEES YOU AS HER ALLY (YOU ARE AGREEABLE WITH IDIMYA.)",
+      "narrative_text": "But do you genuinely stand behind all those rhetorical claims? Or were you just saying whatever it took not to get eaten? Perhaps you were simply trying to lie your way into a girl's pants. How long would this peace last? You couldn't help but wonder.",
       "is_terminal": true,
       "outcome_category": "win_compromised",
       "choices": []
@@ -460,8 +852,8 @@
     "rival_compass": {
       "node_id": "rival_compass",
       "chapter": "Ending",
-      "title": "RIVAL: ASSERTIVE or NEUTRAL (FASCINATED / OBSESSIVE / PREDATORY)",
-      "narrative_text": "Your stance tipped the 2x2 Attitude Compass into RIVAL territory.",
+      "title": "IDIMYA SEES YOU AS HER RIVAL",
+      "narrative_text": "I am sorry, but I can't let you go home, I'm afraid...",
       "is_terminal": true,
       "outcome_category": "loss_rival",
       "choices": []
