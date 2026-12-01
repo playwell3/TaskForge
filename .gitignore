@@ -72,3 +72,7 @@ desktop.ini
 
 # Logs & temporary run files
 *.log
+trajectory.jsonl
+
+# Narrative pipeline generated datasets & run logs
+narrative_pipeline/output/
