@@ -16,6 +16,7 @@ from app.schemas.repo import (
 class TaskTrack(str, Enum):
     TRACK_A_GIT_TIME_TRAVEL = "git_time_travel"
     TRACK_B_AST_FRONTIER_SEAM = "ast_frontier_seam"
+    TRACK_C_NARRATIVE_GRAPH = "narrative_state_machine"
 
 
 class TaskDifficulty(str, Enum):
@@ -101,6 +102,8 @@ class TaskCandidate(BaseModel):
     instruction_markdown: Optional[str] = None
     git_candidate: Optional[HistoricalCommitCandidate] = None
     frontier_seam: Optional[FrontierSeam] = None
+    narrative_graph: Optional[Dict[str, Any]] = None
+    min_coverage: float = 0.0
 
 
 class HarborTaskPackage(BaseModel):

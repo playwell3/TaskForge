@@ -35,6 +35,12 @@ class GenerateTaskRequest(BaseModel):
     description: Optional[str] = None
 
 
+class GenerateNarrativeTaskRequest(BaseModel):
+    graph: Dict[str, Any] = Field(..., description="Validated/tweaked DialogueGraph JSON payload")
+    min_coverage: float = Field(default=0.0, ge=0.0, le=1.0, description="Required ending coverage ratio")
+    title: Optional[str] = None
+
+
 class VerifyTaskRequest(BaseModel):
     auto_approve: bool = Field(default=True, description="Automatically approve HITL gate")
     repo_path: Optional[str] = Field(default=None, description="Optional path to base repository")
