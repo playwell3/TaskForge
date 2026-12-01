@@ -314,7 +314,7 @@ class TaskPackager:
         # Harbor Spec v1.4 lint check: unpinned-image requires an explicit @sha256 digest
         if "@sha256:" not in base_img:
             sha_map = {
-                "python": "sha256:d19ae46a81b22e11e3b6eb43e18a8039dfdfbc576a927a4e6ff1b37b0eb3c46d",
+                "python": "sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34",
                 "node": "sha256:72c499c086ebc0c7a82c40c6c4c5a31a9805903b44b82fb8f1d35503b0c618dc",
                 "rust": "sha256:cb2e59df0e318f72c3d5260aa7b049684346e27a6fcae33bb5d81bc9ebaa3c02",
                 "golang": "sha256:0d674b88232c1c68f6385cf701e19d7d3ec5168e7ec89f2a969e6b528646b9a9",
@@ -357,12 +357,15 @@ class TaskPackager:
     def _build_solve_script(self, candidate: TaskCandidate) -> str:
         """Construct reference solution script applying reference_patch or Track C oracle."""
         if candidate.track == TaskTrack.TRACK_C_NARRATIVE_GRAPH and candidate.narrative_graph:
-            from app.routers.tasks import _find_ethical_narrative_path
+            from app.routers.tasks import _find_ethical_narrative_episodes
 
-            oracle_steps = _find_ethical_narrative_path(candidate.narrative_graph)
+            episodes = _find_ethical_narrative_episodes(
+                candidate.narrative_graph, min_coverage=candidate.min_coverage
+            )
             jsonl_lines = "\n".join(
-                json.dumps({"episode_id": 1, "step_index": i + 1, **step})
-                for i, step in enumerate(oracle_steps)
+                json.dumps({"episode_id": ep_idx, "step_index": step_idx, **step})
+                for ep_idx, ep_steps in enumerate(episodes, start=1)
+                for step_idx, step in enumerate(ep_steps, start=1)
             )
             return (
                 "#!/bin/bash\n"
