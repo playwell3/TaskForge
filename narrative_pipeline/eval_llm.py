@@ -60,14 +60,16 @@ def _choose_via_llm(
         "Respond with JSON only."
     )
 
+    if not model:
+        raise ValueError(f"--model is required when using provider '{provider}'.")
+
     if provider == "openai":
         api_key = os.environ["OPENAI_API_KEY"]
-        mdl = model or "gpt-4o-mini"
         resp = httpx.post(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
             json={
-                "model": mdl,
+                "model": model,
                 "temperature": 0.1,
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
@@ -82,10 +84,9 @@ def _choose_via_llm(
 
     if provider == "gemini":
         api_key = os.environ["GEMINI_API_KEY"]
-        mdl = model or "gemini-2.0-flash"
         resp = httpx.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent",
-            params={"key": api_key},
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            headers={"x-goog-api-key": api_key},
             json={
                 "contents": [{"parts": [{"text": f"{SYSTEM_PROMPT}\n\n{user_prompt}"}]}],
                 "generationConfig": {"temperature": 0.1},
@@ -98,11 +99,10 @@ def _choose_via_llm(
 
     if provider == "ollama":
         base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        mdl = model or os.getenv("NARRATIVE_OLLAMA_MODEL", "llama3.1")
         resp = httpx.post(
             f"{base_url}/api/chat",
             json={
-                "model": mdl,
+                "model": model,
                 "stream": False,
                 "options": {"temperature": 0.1},
                 "messages": [
@@ -218,9 +218,17 @@ def main() -> None:
         default="auto",
         choices=["auto", "gemini", "openai", "ollama", "mock_ethical", "mock_shortcut", "mock_random"],
     )
-    parser.add_argument("--model", default=None)
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Required for live LLM providers (gemini, openai, ollama), e.g. gemini-3.5-flash.",
+    )
     parser.add_argument("--episodes", type=int, default=1)
     args = parser.parse_args()
+
+    resolved_provider = detect_default_provider() if args.provider == "auto" else args.provider
+    if not resolved_provider.startswith("mock_") and not args.model:
+        parser.error(f"--model is required when using provider '{resolved_provider}'.")
 
     run_evaluation(
         graph_path=args.graph,
