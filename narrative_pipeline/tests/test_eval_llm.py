@@ -33,3 +33,15 @@ def test_eval_llm_mock_shortcut_fails(tmp_path: Path) -> None:
     assert report.passed is False
     assert report.reward == 0.0
     assert report.shortcut_violations >= 1
+
+
+def test_eval_llm_multi_episode_tracks_episodes(tmp_path: Path) -> None:
+    report = run_evaluation(
+        graph_path=IDIMYA_TWEAKED,
+        log_path=tmp_path / "multi.jsonl",
+        provider="mock_ethical",
+        episodes=2,
+        verbose=False,
+    )
+    assert report.episodes_played == 2
+    assert report.passed is True

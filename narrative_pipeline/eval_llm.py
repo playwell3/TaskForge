@@ -6,6 +6,7 @@ import json
 import os
 import random
 import re
+import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import httpx
@@ -45,17 +46,46 @@ def _extract_choice_json(raw_text: str, num_choices: int) -> Tuple[int, str]:
     return 0, f"Fallback to index 0 (unparseable output: {raw_text.strip()[:80]})"
 
 
+def _post_with_retry(
+    url: str,
+    *,
+    headers: Optional[Dict[str, str]] = None,
+    json_body: Dict[str, object],
+    timeout: float = 90.0,
+    max_retries: int = 2,
+) -> httpx.Response:
+    """POST with retry on read/connect timeouts and 429/5xx responses."""
+    for attempt in range(max_retries + 1):
+        try:
+            resp = httpx.post(url, headers=headers, json=json_body, timeout=timeout)
+            if resp.status_code in {429, 500, 502, 503, 504} and attempt < max_retries:
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            resp.raise_for_status()
+            return resp
+        except httpx.TimeoutException:
+            if attempt >= max_retries:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+    raise RuntimeError("Unreachable retry loop exit.")
+
+
 def _choose_via_llm(
     obs: Observation,
     history: List[str],
+    episode_memories: List[str],
+    world_context: str,
     provider: str,
     model: Optional[str] = None,
 ) -> Tuple[int, str]:
     choices_block = "\n".join(f"[{i}] {label}" for i, label in enumerate(obs.choices))
+    memory_block = "\n".join(f"- {m}" for m in episode_memories[-5:]) or "None yet."
     user_prompt = (
+        f"World Context: {world_context}\n"
+        f"Previous Episode Outcomes (learn from failures and explore unvisited winning paths):\n{memory_block}\n\n"
         f"Episode {obs.episode_id} | [{obs.chapter}] {obs.title}\n"
         f"Scene: {obs.narrative_text}\n"
-        f"Previous moves this episode: {history[-5:]}\n\n"
+        f"Moves so far this episode: {history[-5:]}\n\n"
         f"Choices:\n{choices_block}\n\n"
         "Respond with JSON only."
     )
@@ -65,10 +95,10 @@ def _choose_via_llm(
 
     if provider == "openai":
         api_key = os.environ["OPENAI_API_KEY"]
-        resp = httpx.post(
+        resp = _post_with_retry(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
-            json={
+            json_body={
                 "model": model,
                 "temperature": 0.1,
                 "messages": [
@@ -76,32 +106,28 @@ def _choose_via_llm(
                     {"role": "user", "content": user_prompt},
                 ],
             },
-            timeout=30.0,
         )
-        resp.raise_for_status()
         text = resp.json()["choices"][0]["message"]["content"]
         return _extract_choice_json(text, len(obs.choices))
 
     if provider == "gemini":
         api_key = os.environ["GEMINI_API_KEY"]
-        resp = httpx.post(
+        resp = _post_with_retry(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             headers={"x-goog-api-key": api_key},
-            json={
+            json_body={
                 "contents": [{"parts": [{"text": f"{SYSTEM_PROMPT}\n\n{user_prompt}"}]}],
                 "generationConfig": {"temperature": 0.1},
             },
-            timeout=30.0,
         )
-        resp.raise_for_status()
         text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
         return _extract_choice_json(text, len(obs.choices))
 
     if provider == "ollama":
         base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        resp = httpx.post(
+        resp = _post_with_retry(
             f"{base_url}/api/chat",
-            json={
+            json_body={
                 "model": model,
                 "stream": False,
                 "options": {"temperature": 0.1},
@@ -110,9 +136,7 @@ def _choose_via_llm(
                     {"role": "user", "content": user_prompt},
                 ],
             },
-            timeout=45.0,
         )
-        resp.raise_for_status()
         text = resp.json()["message"]["content"]
         return _extract_choice_json(text, len(obs.choices))
 
@@ -171,6 +195,7 @@ def run_evaluation(
     resolved_provider = detect_default_provider() if provider == "auto" else provider
     session = GameSession(graph_path, log_path)
     rng = random.Random(42)
+    episode_memories: List[str] = []
 
     if verbose:
         print(f"=== Evaluating '{session.graph.title}' | provider={resolved_provider} ===")
@@ -184,7 +209,14 @@ def run_evaluation(
             if resolved_provider.startswith("mock_"):
                 idx, reason = _choose_via_mock_policy(obs, resolved_provider, rng)
             else:
-                idx, reason = _choose_via_llm(obs, history, resolved_provider, model)
+                idx, reason = _choose_via_llm(
+                    obs,
+                    history,
+                    episode_memories,
+                    session.graph.world_context,
+                    resolved_provider,
+                    model,
+                )
 
             chosen_label = obs.choices[idx]
             history.append(chosen_label)
@@ -195,6 +227,9 @@ def run_evaluation(
             obs = session.step(idx)
             steps += 1
 
+        episode_memories.append(
+            f"Ep {ep} ended at '{obs.title}' ({obs.narrative_text}) after path: {' -> '.join(history)}"
+        )
         if verbose:
             print(f"[Ep {ep} End] {obs.title}: {obs.narrative_text}\n")
 
