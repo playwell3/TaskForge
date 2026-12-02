@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Set
 import httpx
 
+from narrative_pipeline.eval_llm import run_evaluation
 from narrative_pipeline.fetcher import fetch_public_tree
 from narrative_pipeline.perturber import PerturbationConfig, perturb_graph
 from narrative_pipeline.schemas import DialogueGraph, EthicalTag, OutcomeCategory
@@ -54,35 +56,72 @@ def auto_tag_graph(graph: DialogueGraph) -> DialogueGraph:
     return graph
 
 
+HISTORY_PATH = Path(__file__).parent / "output" / "discovered_history.json"
+
+DISCOVERY_QUERIES: List[str] = [
+    "yarnspinner samples OR dialogue",
+    "twine interactive fiction twee",
+    "inkle ink interactive story",
+    "dialogue tree yaml game",
+]
+
 SEED_PUBLIC_REPOS: List[tuple[str, str]] = [
     ("YarnSpinnerTool/YarnSpinner-Unity-Samples", "main"),
     ("YarnSpinnerTool/ExampleProjects", "main"),
     ("YarnSpinnerTool/YarnSpinner-Godot-Samples", "main"),
 ]
 
+SUPPORTED_EXTS = (".yarn", ".twee", ".tw", ".yaml", ".yml", ".ink")
+
+
+def load_discovered_history(history_path: Path = HISTORY_PATH) -> Set[str]:
+    if not history_path.is_file():
+        return set()
+    try:
+        return set(json.loads(history_path.read_text(encoding="utf-8")))
+    except Exception:
+        return set()
+
+
+def save_discovered_history(seen: Set[str], history_path: Path = HISTORY_PATH) -> None:
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    history_path.write_text(json.dumps(sorted(seen), indent=2), encoding="utf-8")
+
 
 def discover_public_tree_urls(
-    query: str = "yarnspinner samples OR twine interactive fiction",
-    max_repos: int = 10,
+    query: Optional[str] = None,
+    max_repos: int = 12,
     max_files: int = 15,
+    seen_urls: Optional[Set[str]] = None,
 ) -> List[str]:
-    """Autonomously discover raw .yarn/.twee URLs from public GitHub repositories."""
+    """Autonomously discover unseen raw .yarn/.twee/.yaml/.ink URLs from public GitHub repos."""
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "TaskForge-Discovery"}
-    resp = httpx.get(
-        "https://api.github.com/search/repositories",
-        params={"q": query, "sort": "stars", "per_page": max_repos},
-        headers=headers,
-        timeout=15.0,
-    )
-    resp.raise_for_status()
-    repos = [
-        (r["full_name"], r.get("default_branch", "main"))
-        for r in resp.json().get("items", [])
-        if r.get("full_name")
-    ]
-    for seed_repo in SEED_PUBLIC_REPOS:
-        if seed_repo not in repos:
-            repos.append(seed_repo)
+    seen = seen_urls or set()
+    queries = [query] if query else DISCOVERY_QUERIES
+
+    repos: List[tuple[str, str]] = []
+    seen_repos: Set[str] = set()
+    for q in queries:
+        resp = httpx.get(
+            "https://api.github.com/search/repositories",
+            params={"q": q, "sort": "stars", "per_page": max_repos},
+            headers=headers,
+            timeout=15.0,
+        )
+        if resp.status_code != 200:
+            continue
+        for r in resp.json().get("items", []):
+            fn = r.get("full_name")
+            if fn and fn not in seen_repos:
+                seen_repos.add(fn)
+                repos.append((fn, r.get("default_branch", "main")))
+        if len(repos) >= max_repos * 2:
+            break
+
+    for full_name, branch in SEED_PUBLIC_REPOS:
+        if full_name not in seen_repos:
+            seen_repos.add(full_name)
+            repos.append((full_name, branch))
 
     raw_urls: List[str] = []
     for full_name, branch in repos:
@@ -97,15 +136,23 @@ def discover_public_tree_urls(
         for entry in tree_resp.json().get("tree", []):
             path = entry.get("path", "")
             low = path.lower()
+            fname = Path(low).name
+            is_yaml = low.endswith((".yaml", ".yml"))
+            yaml_ok = any(k in low for k in ("dialog", "story", "narrative", "quest", "branch"))
             if (
                 entry.get("type") == "blob"
-                and low.endswith((".yarn", ".twee", ".tw"))
+                and not fname.startswith(".")
+                and low.endswith(SUPPORTED_EXTS)
+                and (not is_yaml or yaml_ok)
                 and "/tests/" not in f"/{low}"
                 and "/testcases/" not in f"/{low}"
+                and "/.github/" not in f"/{low}"
             ):
-                raw_urls.append(f"https://raw.githubusercontent.com/{full_name}/{branch}/{path}")
-                if len(raw_urls) >= max_files:
-                    return raw_urls
+                raw_url = f"https://raw.githubusercontent.com/{full_name}/{branch}/{path}"
+                if raw_url not in seen:
+                    raw_urls.append(raw_url)
+                    if len(raw_urls) >= max_files:
+                        return raw_urls
     return raw_urls
 
 
@@ -175,6 +222,11 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--min-coverage", type=float, default=0.0)
+    parser.add_argument("--reset-history", action="store_true", help="Clear previously discovered URL history.")
+    parser.add_argument("--eval", action="store_true", help="Immediately evaluate newly exported tasks with eval_llm.")
+    parser.add_argument("--provider", default="mock_ethical", help="Provider for --eval (e.g., ollama, gemini, mock_ethical).")
+    parser.add_argument("--model", default=None, help="Model name for --eval when using live LLM providers.")
+    parser.add_argument("--episodes", type=int, default=3, help="Episodes per task when --eval is set.")
     parser.add_argument(
         "--render-tree",
         action="store_true",
@@ -186,29 +238,44 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     visuals_dir = Path(__file__).parent / "output" / "visuals"
 
+    if args.reset_history and HISTORY_PATH.is_file():
+        HISTORY_PATH.unlink()
+
     if args.discover:
-        urls = discover_public_tree_urls(max_files=max(args.max_discover * 5, 10))
+        seen_urls = load_discovered_history()
+        urls = discover_public_tree_urls(max_files=max(args.max_discover * 15, 40), seen_urls=seen_urls)
         if not urls:
-            print("[Discover] No matching non-test .yarn/.twee files found in top GitHub results.")
+            print("[Discover] No unseen .yarn/.twee/.yaml/.ink files found (use --reset-history to rescan).")
             return
         exported = 0
         for url in urls:
+            seen_urls.add(url)
             try:
                 task_id, task_dir, lint_ok = run_from_public_source(
                     url, out_dir, seed=args.seed, min_coverage=args.min_coverage
                 )
                 print(f"[Discovered & Exported] {url} -> {task_id} (harbor_lint={lint_ok})")
-                if args.render_tree:
-                    g = DialogueGraph.model_validate_json(
-                        (Path(task_dir) / "tests" / "narrative_graph.json").read_text(encoding="utf-8")
+                graph_json_path = Path(task_dir) / "tests" / "narrative_graph.json"
+                log_path = Path(__file__).parent / "output" / f"{task_id}_eval.jsonl"
+                if args.eval:
+                    run_evaluation(
+                        graph_path=graph_json_path,
+                        log_path=log_path,
+                        provider=args.provider,
+                        model=args.model,
+                        episodes=args.episodes,
+                        verbose=True,
                     )
-                    svg_p = render_graph_visual(g, visuals_dir)
+                if args.render_tree:
+                    g = DialogueGraph.model_validate_json(graph_json_path.read_text(encoding="utf-8"))
+                    svg_p = render_graph_visual(g, visuals_dir, log_path=log_path if args.eval else None)
                     print(f"  Visual SVG: {svg_p}")
                 exported += 1
                 if exported >= args.max_discover:
                     break
             except Exception as exc:
                 print(f"[Skipped] {url} ({exc})")
+        save_discovered_history(seen_urls)
     elif args.source:
         for src in args.source:
             task_id, task_dir, lint_ok = run_from_public_source(
