@@ -1,0 +1,37 @@
+{
+  "task_id": "click-feat-group-alias",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "ast_frontier_seam",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "target_commit": null
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 12,
+    "symbols_found": 12,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: Add `Group.add_alias()` in `click.core`\n\n## Objective\nAdd `add_alias(self, alias: str, target: str) -> None` to `Group` and update `Group.get_command` to resolve registered aliases.\n\n## Requirements\n1. Raise `KeyError` if `target` is not in `self.commands`.\n2. Invoking an alias on the CLI must execute the target command.\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `CliRunner`: Ensure correct behavior, boundary checking, and exact return types.\n- `cli`: Ensure correct behavior, boundary checking, and exact return types.\n- `echo`: Ensure correct behavior, boundary checking, and exact return types.\n- `group`: Ensure correct behavior, boundary checking, and exact return types.\n- `invoke`: Ensure correct behavior, boundary checking, and exact return types.\n- `raises`: Ensure correct behavior, boundary checking, and exact return types.\n- `res`: Ensure correct behavior, boundary checking, and exact return types.\n- `status`: Ensure correct behavior, boundary checking, and exact return types.\n- `strip`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}

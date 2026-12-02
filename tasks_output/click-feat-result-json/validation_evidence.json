@@ -1,0 +1,37 @@
+{
+  "task_id": "click-feat-result-json",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "ast_frontier_seam",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "target_commit": null
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 10,
+    "symbols_found": 10,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: Add `Result.json()` to `click.testing.Result`\n\n## Objective\nAdd a `json(self) -> Any` method on `Result` in `src/click/testing.py`.\n\n## Requirements\n1. Strip `self.stdout`; if empty, raise `ValueError(\"Result stdout is empty; cannot parse JSON.\")`.\n2. Otherwise parse and return `json.loads(text)` (which raises `ValueError` / `JSONDecodeError` on invalid JSON).\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `CliRunner`: Ensure correct behavior, boundary checking, and exact return types.\n- `cmd`: Ensure correct behavior, boundary checking, and exact return types.\n- `command`: Ensure correct behavior, boundary checking, and exact return types.\n- `dumps`: Ensure correct behavior, boundary checking, and exact return types.\n- `echo`: Ensure correct behavior, boundary checking, and exact return types.\n- `invoke`: Ensure correct behavior, boundary checking, and exact return types.\n- `res`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}

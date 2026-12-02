@@ -78,3 +78,4 @@ jobs/
 # Narrative pipeline generated datasets & run logs
 narrative_pipeline/output/
 tasks_output/taskforge-narr-*/
+repos/

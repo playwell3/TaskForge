@@ -95,9 +95,12 @@ class TaskCandidate(BaseModel):
     tags: List[str] = Field(default_factory=list)
     base_commit: str
     target_commit: Optional[str] = None
+    repo_url: Optional[str] = None
     affected_files: List[str] = Field(default_factory=list)
     reference_patch: str
     test_patch: str
+    fail_to_pass: List[str] = Field(default_factory=list)
+    pass_to_pass: List[str] = Field(default_factory=list)
     environment_fingerprint: EnvironmentFingerprint
     instruction_markdown: Optional[str] = None
     git_candidate: Optional[HistoricalCommitCandidate] = None

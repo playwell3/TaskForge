@@ -1,0 +1,37 @@
+{
+  "task_id": "click-feat-context-timings",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "ast_frontier_seam",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "target_commit": null
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 13,
+    "symbols_found": 13,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: Add `record_timing` and `get_timings` to `click.Context`\n\n## Objective\nAdd `record_timing(self, label: str, duration_ms: float) -> None` and `get_timings(self) -> dict[str, float]` on `Context` in `src/click/core.py`.\n\n## Requirements\n1. `record_timing` must raise `ValueError` if `duration_ms < 0`.\n2. Store timings per `Context` instance (e.g., inside `self.meta`).\n3. `get_timings` must return a copy so mutating the returned dict does not mutate internal state.\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `CliRunner`: Ensure correct behavior, boundary checking, and exact return types.\n- `Command`: Ensure correct behavior, boundary checking, and exact return types.\n- `cmd`: Ensure correct behavior, boundary checking, and exact return types.\n- `command`: Ensure correct behavior, boundary checking, and exact return types.\n- `ctx`: Ensure correct behavior, boundary checking, and exact return types.\n- `invoke`: Ensure correct behavior, boundary checking, and exact return types.\n- `raises`: Ensure correct behavior, boundary checking, and exact return types.\n- `res`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}

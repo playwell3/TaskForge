@@ -1,0 +1,4 @@
+[
+  "tests/test_feat_group_alias.py::test_group_alias_invokes_target_command",
+  "tests/test_feat_group_alias.py::test_group_alias_unknown_target_raises"
+]

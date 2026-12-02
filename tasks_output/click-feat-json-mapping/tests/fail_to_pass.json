@@ -1,0 +1,5 @@
+[
+  "tests/test_feat_json_mapping.py::test_json_mapping_valid_object",
+  "tests/test_feat_json_mapping.py::test_json_mapping_rejects_list",
+  "tests/test_feat_json_mapping.py::test_json_mapping_rejects_malformed"
+]

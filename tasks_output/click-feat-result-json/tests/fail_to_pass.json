@@ -1,0 +1,5 @@
+[
+  "tests/test_feat_result_json.py::test_result_json_parses_stdout",
+  "tests/test_feat_result_json.py::test_result_json_empty_raises",
+  "tests/test_feat_result_json.py::test_result_json_invalid_raises"
+]

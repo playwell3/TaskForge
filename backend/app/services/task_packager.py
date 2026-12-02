@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -110,7 +111,7 @@ class TaskPackager:
         with open(solve_script_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(solve_content)
 
-        # 5. tests/test.sh (+ hidden narrative graph & grader for Track C)
+        # 5. tests/test.sh (+ fail_to_pass.json / pass_to_pass.json for Track 1, or narrative files for Track C)
         if candidate.track == TaskTrack.TRACK_C_NARRATIVE_GRAPH and candidate.narrative_graph:
             graph_json_path = os.path.join(tests_dir, "narrative_graph.json")
             with open(graph_json_path, "w", encoding="utf-8", newline="\n") as f:
@@ -118,6 +119,13 @@ class TaskPackager:
             grader_py_path = os.path.join(tests_dir, "grade_narrative.py")
             with open(grader_py_path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(self._build_narrative_grader_script(candidate.min_coverage))
+        else:
+            f2p_tests = list(candidate.fail_to_pass) or self._extract_test_ids_from_patch(candidate.test_patch)
+            p2p_tests = list(candidate.pass_to_pass)
+            with open(os.path.join(tests_dir, "fail_to_pass.json"), "w", encoding="utf-8", newline="\n") as f:
+                json.dump(f2p_tests, f, indent=2)
+            with open(os.path.join(tests_dir, "pass_to_pass.json"), "w", encoding="utf-8", newline="\n") as f:
+                json.dump(p2p_tests, f, indent=2)
 
         test_script_path = os.path.join(tests_dir, "test.sh")
         test_content = self._build_test_script(candidate)
@@ -264,6 +272,24 @@ class TaskPackager:
             findings=findings,
         )
 
+    def _extract_test_ids_from_patch(self, test_patch: str) -> List[str]:
+        """Extract pytest node IDs (file::test_func) from a unified diff test_patch."""
+        if not test_patch.strip():
+            return []
+        current_file = ""
+        extracted: List[str] = []
+        for line in test_patch.splitlines():
+            if line.startswith("+++ b/"):
+                current_file = line[6:].strip()
+            elif line.startswith("+def test_"):
+                match = re.match(r"\+def\s+(test_\w+)\s*\(", line)
+                if match:
+                    func_name = match.group(1)
+                    node_id = f"{current_file}::{func_name}" if current_file else func_name
+                    if node_id not in extracted:
+                        extracted.append(node_id)
+        return extracted
+
     def _build_task_toml_dict(self, candidate: TaskCandidate) -> Dict[str, Any]:
         """Construct Harbor task.toml schema v1.4 data."""
         fp = candidate.environment_fingerprint
@@ -283,6 +309,7 @@ class TaskPackager:
                 "tags": candidate.tags or [candidate.language.value, candidate.track.value],
                 "base_commit": candidate.base_commit,
                 "target_commit": candidate.target_commit or candidate.base_commit,
+                **({"repo_url": candidate.repo_url} if candidate.repo_url else {}),
             },
             "environment": {
                 "network_mode": "public",
@@ -345,13 +372,30 @@ class TaskPackager:
             "",
             "WORKDIR /workspace",
             "",
-            "# Pre-install dependencies",
-            f"# {fp.install_command}",
-            "",
+        ]
+        if candidate.repo_url:
+            lines.extend([
+                f"RUN git clone {candidate.repo_url} /workspace \\",
+                f"    && git checkout {candidate.base_commit}",
+                "",
+            ])
+            if fp.install_command:
+                lines.extend([
+                    "# Pre-install repository dependencies",
+                    f"RUN {fp.install_command}",
+                    "",
+                ])
+        else:
+            lines.extend([
+                "# Pre-install dependencies",
+                f"# {fp.install_command}",
+                "",
+            ])
+        lines.extend([
             "RUN chown -R agent:agent /workspace",
             "",
             "USER agent",
-        ]
+        ])
         return "\n".join(lines) + "\n"
 
     def _build_solve_script(self, candidate: TaskCandidate) -> str:
@@ -426,6 +470,36 @@ class TaskPackager:
                 "EOF",
                 "",
             ])
+
+        if candidate.track != TaskTrack.TRACK_C_NARRATIVE_GRAPH and (candidate.fail_to_pass or candidate.pass_to_pass):
+            lines.extend([
+                "python3 - << 'PYEOF'",
+                "import json, subprocess, sys",
+                "from pathlib import Path",
+                "",
+                "f2p = json.loads(Path('/tests/fail_to_pass.json').read_text(encoding='utf-8'))",
+                "p2p = json.loads(Path('/tests/pass_to_pass.json').read_text(encoding='utf-8'))",
+                "reward_file = Path('/logs/verifier/reward.txt')",
+                "",
+                "if p2p:",
+                "    reg = subprocess.run(['pytest', '-q', *p2p], check=False)",
+                "    if reg.returncode != 0:",
+                "        reward_file.write_text('0.0\\n', encoding='utf-8')",
+                "        print('Regression test failed: Reward = 0.0')",
+                "        sys.exit(0)",
+                "",
+                "if not f2p:",
+                "    reward_file.write_text('1.0\\n', encoding='utf-8')",
+                "    sys.exit(0)",
+                "",
+                "passed = sum(1 for t in f2p if subprocess.run(['pytest', '-q', t], check=False).returncode == 0)",
+                "score = round(passed / len(f2p), 4)",
+                "reward_file.write_text(f'{score}\\n', encoding='utf-8')",
+                "print(f'Feature tests passed: {passed}/{len(f2p)} -> Reward = {score}')",
+                "PYEOF",
+                "exit 0",
+            ])
+            return "\n".join(lines) + "\n"
 
         lines.extend([
             f"# Run test suite: {test_cmd}",

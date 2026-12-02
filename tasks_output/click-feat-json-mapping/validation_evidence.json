@@ -1,0 +1,37 @@
+{
+  "task_id": "click-feat-json-mapping",
+  "specification_version": "1.4",
+  "provenance": {
+    "track": "ast_frontier_seam",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "target_commit": null
+  },
+  "verification_audit": {
+    "gate_1_base_green": {
+      "status": "PASSED"
+    },
+    "gate_2_test_red": {
+      "status": "PASSED"
+    },
+    "gate_3_gold_green": {
+      "status": "PASSED"
+    },
+    "gate_4_mutant_red": {
+      "status": "PASSED",
+      "kill_rate": 1.0
+    }
+  },
+  "ambiguity_audit": {
+    "status": "PASSED",
+    "score": 1.0,
+    "symbols_checked": 8,
+    "symbols_found": 8,
+    "missing_symbols": [],
+    "auto_patched": true,
+    "patched_instruction": "# Task: Add `JsonMappingParamType` (`JSON_MAPPING`) to `click.types`\n\n## Objective\nImplement `JsonMappingParamType(ParamType)` and export `JSON_MAPPING` in `src/click/types.py`.\n\n## Requirements\n1. Set `name = \"json_mapping\"`.\n2. In `convert(self, value, param, ctx)`: return `value` if already a `dict`; parse JSON strings via `json.loads`; fail via `self.fail(...)` on `JSONDecodeError`, non-string/non-dict values, or parsed values that are not `dict` (message containing `Expected a JSON object mapping.`).\n3. Export `JSON_MAPPING = JsonMappingParamType()` at module level.\n\n\n### Additional Contract Requirements\nThe following symbols and edge-case contracts must also be explicitly implemented and tested:\n- `CliRunner`: Ensure correct behavior, boundary checking, and exact return types.\n- `cmd`: Ensure correct behavior, boundary checking, and exact return types.\n- `command`: Ensure correct behavior, boundary checking, and exact return types.\n- `echo`: Ensure correct behavior, boundary checking, and exact return types.\n- `invoke`: Ensure correct behavior, boundary checking, and exact return types.\n- `option`: Ensure correct behavior, boundary checking, and exact return types.\n- `res`: Ensure correct behavior, boundary checking, and exact return types.\n- `strip`: Ensure correct behavior, boundary checking, and exact return types."
+  },
+  "harbor_lint": {
+    "status": "PASSED",
+    "errors": 0
+  }
+}

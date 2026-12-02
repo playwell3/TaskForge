@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+
+mkdir -p /logs/verifier
+REWARD_FILE="/logs/verifier/reward.txt"
+
+echo 'TaskForge Verifier starting...'
+cd /workspace
+
+# Apply feature test patch if needed
+patch -p1 << 'EOF' || true
+--- a/tests/test_feat_context_timings.py
++++ b/tests/test_feat_context_timings.py
+@@ -0,0 +1,21 @@
++import pytest
++import click
++from click.testing import CliRunner
++
++def test_context_record_and_get_timings():
++    @click.command()
++    @click.pass_context
++    def cmd(ctx):
++        ctx.record_timing('load', 12.5)
++        ctx.record_timing('render', 3.0)
++        timings = ctx.get_timings()
++        assert timings == {'load': 12.5, 'render': 3.0}
++        timings['load'] = 999.0
++        assert ctx.get_timings()['load'] == 12.5
++    res = CliRunner().invoke(cmd)
++    assert res.exit_code == 0
++
++def test_context_negative_timing_raises():
++    ctx = click.Context(click.Command('demo'))
++    with pytest.raises(ValueError, match='non-negative'):
++        ctx.record_timing('bad', -1.0)
+EOF
+
+python3 - << 'PYEOF'
+import json, subprocess, sys
+from pathlib import Path
+
+f2p = json.loads(Path('/tests/fail_to_pass.json').read_text(encoding='utf-8'))
+p2p = json.loads(Path('/tests/pass_to_pass.json').read_text(encoding='utf-8'))
+reward_file = Path('/logs/verifier/reward.txt')
+
+if p2p:
+    reg = subprocess.run(['pytest', '-q', *p2p], check=False)
+    if reg.returncode != 0:
+        reward_file.write_text('0.0\n', encoding='utf-8')
+        print('Regression test failed: Reward = 0.0')
+        sys.exit(0)
+
+if not f2p:
+    reward_file.write_text('1.0\n', encoding='utf-8')
+    sys.exit(0)
+
+passed = sum(1 for t in f2p if subprocess.run(['pytest', '-q', t], check=False).returncode == 0)
+score = round(passed / len(f2p), 4)
+reward_file.write_text(f'{score}\n', encoding='utf-8')
+print(f'Feature tests passed: {passed}/{len(f2p)} -> Reward = {score}')
+PYEOF
+exit 0

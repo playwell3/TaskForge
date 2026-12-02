@@ -1,0 +1,4 @@
+[
+  "tests/test_feat_context_timings.py::test_context_record_and_get_timings",
+  "tests/test_feat_context_timings.py::test_context_negative_timing_raises"
+]
