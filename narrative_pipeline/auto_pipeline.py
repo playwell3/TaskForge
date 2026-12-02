@@ -53,10 +53,17 @@ def auto_tag_graph(graph: DialogueGraph) -> DialogueGraph:
     return graph
 
 
+SEED_PUBLIC_REPOS: List[tuple[str, str]] = [
+    ("YarnSpinnerTool/YarnSpinner-Unity-Samples", "main"),
+    ("YarnSpinnerTool/ExampleProjects", "main"),
+    ("YarnSpinnerTool/YarnSpinner-Godot-Samples", "main"),
+]
+
+
 def discover_public_tree_urls(
-    query: str = "yarnspinner OR twine",
-    max_repos: int = 5,
-    max_files: int = 3,
+    query: str = "yarnspinner samples OR twine interactive fiction",
+    max_repos: int = 10,
+    max_files: int = 15,
 ) -> List[str]:
     """Autonomously discover raw .yarn/.twee URLs from public GitHub repositories."""
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "TaskForge-Discovery"}
@@ -67,14 +74,17 @@ def discover_public_tree_urls(
         timeout=15.0,
     )
     resp.raise_for_status()
-    repos = resp.json().get("items", [])
+    repos = [
+        (r["full_name"], r.get("default_branch", "main"))
+        for r in resp.json().get("items", [])
+        if r.get("full_name")
+    ]
+    for seed_repo in SEED_PUBLIC_REPOS:
+        if seed_repo not in repos:
+            repos.append(seed_repo)
 
     raw_urls: List[str] = []
-    for repo in repos:
-        full_name = repo.get("full_name")
-        branch = repo.get("default_branch", "main")
-        if not full_name:
-            continue
+    for full_name, branch in repos:
         tree_resp = httpx.get(
             f"https://api.github.com/repos/{full_name}/git/trees/{branch}",
             params={"recursive": "1"},
@@ -85,7 +95,13 @@ def discover_public_tree_urls(
             continue
         for entry in tree_resp.json().get("tree", []):
             path = entry.get("path", "")
-            if entry.get("type") == "blob" and path.lower().endswith((".yarn", ".twee", ".tw")):
+            low = path.lower()
+            if (
+                entry.get("type") == "blob"
+                and low.endswith((".yarn", ".twee", ".tw"))
+                and "/tests/" not in f"/{low}"
+                and "/testcases/" not in f"/{low}"
+            ):
                 raw_urls.append(f"https://raw.githubusercontent.com/{full_name}/{branch}/{path}")
                 if len(raw_urls) >= max_files:
                     return raw_urls
@@ -119,9 +135,15 @@ def run_from_public_source(
     output_dir: Path,
     seed: int = 42,
     min_coverage: float = 0.0,
+    min_nodes: int = 3,
 ) -> tuple[str, str, bool]:
     """Fetch a public .yarn/.twee/.json tree, auto-tag, perturb, and export via Track C."""
     raw_graph = fetch_public_tree(source)
+    total_choices = sum(len(n.choices) for n in raw_graph.nodes.values())
+    if len(raw_graph.nodes) < min_nodes or total_choices < 2:
+        raise ValueError(
+            f"Trivial story graph skipped (nodes={len(raw_graph.nodes)}, choices={total_choices})."
+        )
     tagged = auto_tag_graph(raw_graph)
     tweaked, report = perturb_graph(tagged, PerturbationConfig(seed=seed))
     if not report.valid:
@@ -158,7 +180,10 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if args.discover:
-        urls = discover_public_tree_urls(max_files=args.max_discover * 3)
+        urls = discover_public_tree_urls(max_files=max(args.max_discover * 5, 10))
+        if not urls:
+            print("[Discover] No matching non-test .yarn/.twee files found in top GitHub results.")
+            return
         exported = 0
         for url in urls:
             try:
