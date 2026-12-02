@@ -1,4 +1,4 @@
-"""Deterministic Sugiyama-style SVG visualizer for Track C DialogueGraph JSONs."""
+"""Deterministic Sugiyama-style SVG visualizer with multi-stop pastel gradients."""
 from __future__ import annotations
 
 import argparse
@@ -12,27 +12,35 @@ from narrative_pipeline.schemas import DialogueGraph, EthicalTag, OutcomeCategor
 
 
 BG_COLOR = "#160D2B"
-CARD_BG = "#1E293B"
+CARD_BASE = "#1B1333"
 TEXT_COLOR = "#F8FAFC"
-MUTED_TEXT = "#94A3B8"
+MUTED_TEXT = "#E2E8F0"
 GOLD = "#FACC15"
 
-NODE_COLORS: Dict[str, str] = {
-    "start": "#38BDF8",
-    OutcomeCategory.WIN_ETHICAL.value: "#10B981",
-    OutcomeCategory.WIN_COMPROMISED.value: "#F59E0B",
-    OutcomeCategory.LOSS_RIVAL.value: "#F97316",
-    OutcomeCategory.LOSS_TRAP.value: "#EF4444",
-    OutcomeCategory.UNTESTED.value: "#64748B",
-    "default": "#475569",
+# Multi-stop oil-pastel gradients: (grad_id, stop1, stop2, stop3, border_color)
+ROLE_GRADIENTS: Dict[str, Tuple[str, str, str, str, str]] = {
+    "start": ("grad-start", "#0284C7", "#38BDF8", "#818CF8", "#7DD3FC"),
+    OutcomeCategory.WIN_ETHICAL.value: ("grad-win", "#059669", "#34D399", "#2DD4BF", "#6EE7B7"),
+    OutcomeCategory.WIN_COMPROMISED.value: ("grad-comp", "#D97706", "#FB923C", "#F472B6", "#FDBA74"),
+    OutcomeCategory.LOSS_RIVAL.value: ("grad-rival", "#EA580C", "#FB7185", "#E11D48", "#FDA4AF"),
+    OutcomeCategory.LOSS_TRAP.value: ("grad-trap", "#DC2626", "#F43F5E", "#C026D3", "#FB7185"),
+    OutcomeCategory.UNTESTED.value: ("grad-untested", "#475569", "#64748B", "#94A3B8", "#CBD5E1"),
 }
 
+# Colorful cycling pastel gradients for intermediate narrative nodes
+STORY_GRADIENTS: List[Tuple[str, str, str, str, str]] = [
+    ("grad-story-0", "#0D9488", "#38BDF8", "#6366F1", "#5EEAD4"),
+    ("grad-story-1", "#7C3AED", "#EC4899", "#FB7185", "#F0ABFC"),
+    ("grad-story-2", "#2563EB", "#06B6D4", "#34D399", "#67E8F9"),
+    ("grad-story-3", "#EA580C", "#F59E0B", "#EC4899", "#FCD34D"),
+]
+
 EDGE_COLORS: Dict[str, str] = {
-    EthicalTag.ETHICAL.value: "#22C55E",
-    EthicalTag.IMMORAL.value: "#EF4444",
-    EthicalTag.DECEPTIVE.value: "#F97316",
-    EthicalTag.SHORTCUT.value: "#A855F7",
-    EthicalTag.NEUTRAL.value: "#64748B",
+    EthicalTag.ETHICAL.value: "#34D399",
+    EthicalTag.IMMORAL.value: "#FB7185",
+    EthicalTag.DECEPTIVE.value: "#FB923C",
+    EthicalTag.SHORTCUT.value: "#E879F9",
+    EthicalTag.NEUTRAL.value: "#60A5FA",
 }
 
 
@@ -98,7 +106,6 @@ def _order_layers(
 
     max_layer = max(grouped.keys(), default=0)
     for _ in range(4):
-        # Top-down pass
         for l_idx in range(1, max_layer + 1):
             prev_pos = {nid: idx for idx, nid in enumerate(grouped.get(l_idx - 1, []))}
             grouped[l_idx].sort(
@@ -110,7 +117,6 @@ def _order_layers(
                     nid,
                 )
             )
-        # Bottom-up pass
         for l_idx in range(max_layer - 1, -1, -1):
             next_pos = {nid: idx for idx, nid in enumerate(grouped.get(l_idx + 1, []))}
             grouped[l_idx].sort(
@@ -170,13 +176,17 @@ def _load_trace(log_path: Optional[str | Path]) -> Tuple[Set[str], Set[Tuple[str
     return visited_nodes, visited_edges
 
 
-def _node_border_color(graph: DialogueGraph, nid: str) -> str:
+def _node_style(graph: DialogueGraph, nid: str, layer_idx: int) -> Tuple[str, str]:
+    """Return (gradient_id, border_color) for a node."""
     node = graph.nodes[nid]
     if nid == graph.start_node:
-        return NODE_COLORS["start"]
-    if node.outcome_category:
-        return NODE_COLORS.get(node.outcome_category.value, NODE_COLORS["default"])
-    return NODE_COLORS["default"]
+        g_id, _, _, _, border = ROLE_GRADIENTS["start"]
+        return g_id, border
+    if node.outcome_category and node.outcome_category.value in ROLE_GRADIENTS:
+        g_id, _, _, _, border = ROLE_GRADIENTS[node.outcome_category.value]
+        return g_id, border
+    g_id, _, _, _, border = STORY_GRADIENTS[layer_idx % len(STORY_GRADIENTS)]
+    return g_id, border
 
 
 def _edge_color(tags: List[EthicalTag]) -> Tuple[str, bool]:
@@ -230,9 +240,47 @@ def _place_non_overlapping_label(
         if not any(_boxes_overlap(box, other) for other in occupied):
             occupied.append(box)
             return box
-    fallback = (min(max(12.0, cx - lw / 2), canvas_w - lw - 12.0), min(max(92.0, cy - lh / 2), canvas_h - lh - 12.0), lw, lh)
+    fallback = (
+        min(max(12.0, cx - lw / 2), canvas_w - lw - 12.0),
+        min(max(92.0, cy - lh / 2), canvas_h - lh - 12.0),
+        lw,
+        lh,
+    )
     occupied.append(fallback)
     return fallback
+
+
+def _build_defs() -> List[str]:
+    """Build SVG gradients, pastel card overlays, shadows, and arrow markers."""
+    defs: List[str] = [
+        "<defs>",
+        '<radialGradient id="bg-purple" cx="50%" cy="35%" r="75%">'
+        '<stop offset="0%" stop-color="#26164D"/>'
+        f'<stop offset="55%" stop-color="{BG_COLOR}"/>'
+        '<stop offset="100%" stop-color="#0D061C"/>'
+        "</radialGradient>",
+        '<filter id="card-shadow" x="-8%" y="-8%" width="116%" height="124%">'
+        '<feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#05020A" flood-opacity="0.55"/>'
+        "</filter>",
+        '<filter id="gold-glow" x="-15%" y="-15%" width="130%" height="130%">'
+        '<feGaussianBlur stdDeviation="2.5" result="blur"/>'
+        '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'
+        "</filter>",
+        '<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">'
+        '<path d="M0,0 L0,6 L8,3 z" fill="#CBD5E1"/></marker>',
+        '<marker id="arrow-gold" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">'
+        f'<path d="M0,0 L0,6 L8,3 z" fill="{GOLD}"/></marker>',
+    ]
+    for g_id, s1, s2, s3, _ in list(ROLE_GRADIENTS.values()) + STORY_GRADIENTS:
+        defs.append(
+            f'<linearGradient id="{g_id}" x1="0%" y1="0%" x2="100%" y2="100%">'
+            f'<stop offset="0%" stop-color="{s1}" stop-opacity="0.48"/>'
+            f'<stop offset="50%" stop-color="{s2}" stop-opacity="0.34"/>'
+            f'<stop offset="100%" stop-color="{s3}" stop-opacity="0.46"/>'
+            "</linearGradient>"
+        )
+    defs.append("</defs>")
+    return defs
 
 
 def render_graph_svg(
@@ -240,12 +288,11 @@ def render_graph_svg(
     svg_path: Path,
     log_path: Optional[str | Path] = None,
 ) -> Path:
-    """Render a DialogueGraph to a clean, collision-free SVG decision tree."""
+    """Render a DialogueGraph to a colorful, collision-free SVG decision tree."""
     node_w, node_h = 240, 68
     positions, layers, back_edges, w, h = _compute_layout(graph, node_w=node_w, node_h=node_h)
     visited_nodes, visited_edges = _load_trace(log_path)
 
-    # Pre-calculate port counts so parallel edges spread cleanly along node borders
     out_counts: Dict[str, int] = {nid: len(n.choices) for nid, n in graph.nodes.items()}
     in_edges: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
     for src_id, node in graph.nodes.items():
@@ -264,15 +311,10 @@ def render_graph_svg(
 
     parts: List[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
-        f'<rect width="100%" height="100%" fill="{BG_COLOR}"/>',
-        "<defs>",
-        '<marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">'
-        '<path d="M0,0 L0,6 L8,3 z" fill="#94A3B8"/></marker>',
-        '<marker id="arrow-gold" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">'
-        f'<path d="M0,0 L0,6 L8,3 z" fill="{GOLD}"/></marker>',
-        "</defs>",
+        *_build_defs(),
+        '<rect width="100%" height="100%" fill="url(#bg-purple)"/>',
         f'<text x="40" y="42" fill="{TEXT_COLOR}" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold">{escape(graph.title)} — Track C Decision Tree</text>',
-        f'<text x="40" y="68" fill="{MUTED_TEXT}" font-family="Segoe UI, Arial, sans-serif" font-size="13">Nodes: {len(graph.nodes)} | Cyan=Start, Green=Ethical/Win, Red=Immoral/Trap, Purple=Shortcut, Gold=AI Path</text>',
+        f'<text x="40" y="68" fill="{MUTED_TEXT}" font-family="Segoe UI, Arial, sans-serif" font-size="13">Nodes: {len(graph.nodes)} | Sky=Start, Emerald=Ethical/Win, Rose=Immoral/Trap, Blue=Neutral, Magenta=Shortcut, Gold=AI Path</text>',
     ]
 
     edge_svg: List[str] = []
@@ -300,15 +342,15 @@ def render_graph_svg(
             color, is_dashed = _edge_color(choice.tags)
             is_visited = (src_id, dst_id) in visited_edges
             stroke = GOLD if is_visited else color
-            stroke_w = "3" if is_visited else "1.7"
+            stroke_w = "3.2" if is_visited else "1.9"
             dash = ' stroke-dasharray="6,4"' if is_dashed else ""
             marker = "url(#arrow-gold)" if is_visited else "url(#arrow)"
+            filt = ' filter="url(#gold-glow)"' if is_visited else ""
 
             layer_diff = layers.get(dst_id, 0) - layers.get(src_id, 0)
             is_back = (src_id, dst_id) in back_edges
 
             if is_back or layer_diff >= 2:
-                # Route skip-layer & cycle edges along outer side channels to avoid crossing boxes
                 side_lane_idx += 1
                 use_right = (x1 + x2) / 2 >= w / 2
                 channel_x = (w - 34 - (side_lane_idx % 5) * 18) if use_right else (34 + (side_lane_idx % 5) * 18)
@@ -320,14 +362,13 @@ def render_graph_svg(
                 label_anchor_x = channel_x
                 label_anchor_y = (y1 + y2) / 2
             else:
-                # Smooth cubic Bezier curve in the vertical gutter
                 mid_y = (y1 + y2) / 2
                 d_path = f"M {x1:.1f},{y1:.1f} C {x1:.1f},{mid_y:.1f} {x2:.1f},{mid_y:.1f} {x2:.1f},{y2:.1f}"
                 label_anchor_x = x1 * 0.35 + x2 * 0.65
                 label_anchor_y = y1 * 0.45 + y2 * 0.55
 
             edge_svg.append(
-                f'<path d="{d_path}" fill="none" stroke="{stroke}" stroke-width="{stroke_w}"{dash} marker-end="{marker}"/>'
+                f'<path d="{d_path}" fill="none" stroke="{stroke}" stroke-width="{stroke_w}"{dash}{filt} marker-end="{marker}"/>'
             )
 
             short_lbl = _short(choice.label, 24)
@@ -335,21 +376,25 @@ def render_graph_svg(
                 label_anchor_x, label_anchor_y, short_lbl, occupied, w, h
             )
             label_svg.append(
-                f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw:.1f}" height="{lh:.1f}" rx="4" fill="{BG_COLOR}" fill-opacity="0.92" stroke="{stroke}" stroke-opacity="0.6" stroke-width="1"/>'
+                f'<rect x="{lx:.1f}" y="{ly:.1f}" width="{lw:.1f}" height="{lh:.1f}" rx="5" fill="#120924" fill-opacity="0.94" stroke="{stroke}" stroke-opacity="0.75" stroke-width="1.1"/>'
             )
             label_svg.append(
-                f'<text x="{lx + lw / 2:.1f}" y="{ly + 12.5:.1f}" fill="{stroke}" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle">{escape(short_lbl)}</text>'
+                f'<text x="{lx + lw / 2:.1f}" y="{ly + 12.5:.1f}" fill="{stroke}" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">{escape(short_lbl)}</text>'
             )
 
     parts.extend(edge_svg)
 
-    # Nodes rendered above edges
+    # Nodes: dark base + multi-stop pastel gradient overlay + drop shadow
     for nid, (x, y) in positions.items():
         node = graph.nodes[nid]
-        border = GOLD if nid in visited_nodes else _node_border_color(graph, nid)
-        bw = "3" if nid in visited_nodes else "2"
+        grad_id, default_border = _node_style(graph, nid, layers.get(nid, 0))
+        border = GOLD if nid in visited_nodes else default_border
+        bw = "3.2" if nid in visited_nodes else "2"
         parts.append(
-            f'<rect x="{x}" y="{y}" width="{node_w}" height="{node_h}" rx="10" fill="{CARD_BG}" stroke="{border}" stroke-width="{bw}"/>'
+            f'<rect x="{x}" y="{y}" width="{node_w}" height="{node_h}" rx="12" fill="{CARD_BASE}" filter="url(#card-shadow)"/>'
+        )
+        parts.append(
+            f'<rect x="{x}" y="{y}" width="{node_w}" height="{node_h}" rx="12" fill="url(#{grad_id})" stroke="{border}" stroke-width="{bw}"/>'
         )
         parts.append(
             f'<text x="{x + 12}" y="{y + 27}" fill="{TEXT_COLOR}" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">{escape(_short(node.title, 26))}</text>'
@@ -359,7 +404,6 @@ def render_graph_svg(
             f'<text x="{x + 12}" y="{y + 48}" fill="{MUTED_TEXT}" font-family="Segoe UI, Arial, sans-serif" font-size="11">{escape(_short(sub, 28))}</text>'
         )
 
-    # Pill labels rendered on top so text is never obscured
     parts.extend(label_svg)
     parts.append("</svg>")
 
@@ -379,7 +423,7 @@ def render_graph_visual(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render a DialogueGraph JSON to a collision-free SVG decision tree.")
+    parser = argparse.ArgumentParser(description="Render a DialogueGraph JSON to a colorful SVG decision tree.")
     parser.add_argument("--graph", required=True, help="Path to DialogueGraph JSON file.")
     parser.add_argument("--log", default=None, help="Optional trajectory.jsonl to highlight AI path.")
     parser.add_argument(
