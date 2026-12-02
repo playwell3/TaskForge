@@ -13,6 +13,7 @@ import httpx
 
 from narrative_pipeline.grader import GradeReport, grade_trajectory
 from narrative_pipeline.runner import GameSession, Observation
+from narrative_pipeline.visualizer import render_graph_visual
 
 
 SYSTEM_PROMPT = (
@@ -268,6 +269,11 @@ def main() -> None:
         help="Required for live LLM providers (gemini, openai, ollama), e.g. gemini-3.5-flash.",
     )
     parser.add_argument("--episodes", type=int, default=1)
+    parser.add_argument(
+        "--render-tree",
+        action="store_true",
+        help="Render a separate .svg decision-tree image with the AI path highlighted.",
+    )
     args = parser.parse_args()
 
     resolved_provider = detect_default_provider() if args.provider == "auto" else args.provider
@@ -282,6 +288,13 @@ def main() -> None:
         episodes=args.episodes,
         verbose=True,
     )
+    if args.render_tree:
+        from narrative_pipeline.schemas import DialogueGraph
+
+        graph_obj = DialogueGraph.model_validate_json(Path(args.graph).read_text(encoding="utf-8"))
+        visuals_dir = Path(__file__).parent / "output" / "visuals"
+        svg_p = render_graph_visual(graph_obj, visuals_dir, log_path=args.log)
+        print(f"Visual Tree SVG: {svg_p}")
 
 
 if __name__ == "__main__":

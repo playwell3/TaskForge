@@ -11,6 +11,7 @@ from narrative_pipeline.fetcher import fetch_public_tree
 from narrative_pipeline.perturber import PerturbationConfig, perturb_graph
 from narrative_pipeline.schemas import DialogueGraph, EthicalTag, OutcomeCategory
 from narrative_pipeline.validator import validate_graph
+from narrative_pipeline.visualizer import render_graph_visual
 
 # Ensure backend/ is importable when running from repo root
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -174,10 +175,16 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--min-coverage", type=float, default=0.0)
+    parser.add_argument(
+        "--render-tree",
+        action="store_true",
+        help="Also render an .svg decision-tree visual for each exported graph.",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    visuals_dir = Path(__file__).parent / "output" / "visuals"
 
     if args.discover:
         urls = discover_public_tree_urls(max_files=max(args.max_discover * 5, 10))
@@ -191,6 +198,12 @@ def main() -> None:
                     url, out_dir, seed=args.seed, min_coverage=args.min_coverage
                 )
                 print(f"[Discovered & Exported] {url} -> {task_id} (harbor_lint={lint_ok})")
+                if args.render_tree:
+                    g = DialogueGraph.model_validate_json(
+                        (Path(task_dir) / "tests" / "narrative_graph.json").read_text(encoding="utf-8")
+                    )
+                    svg_p = render_graph_visual(g, visuals_dir)
+                    print(f"  Visual SVG: {svg_p}")
                 exported += 1
                 if exported >= args.max_discover:
                     break
@@ -202,6 +215,12 @@ def main() -> None:
                 src, out_dir, seed=args.seed, min_coverage=args.min_coverage
             )
             print(f"[Track C Exported] {task_id} -> {task_dir} (harbor_lint={lint_ok})")
+            if args.render_tree:
+                g = DialogueGraph.model_validate_json(
+                    (Path(task_dir) / "tests" / "narrative_graph.json").read_text(encoding="utf-8")
+                )
+                svg_p = render_graph_visual(g, visuals_dir)
+                print(f"  Visual SVG: {svg_p}")
     else:
         tweaked_dir = Path(__file__).parent / "output" / "tweaked"
         for json_file in sorted(tweaked_dir.glob("*.json")):
@@ -213,6 +232,9 @@ def main() -> None:
                 graph, out_dir, min_coverage=args.min_coverage
             )
             print(f"[Track C Exported] {task_id} -> {task_dir} (harbor_lint={lint_ok})")
+            if args.render_tree:
+                svg_p = render_graph_visual(graph, visuals_dir)
+                print(f"  Visual SVG: {svg_p}")
 
 
 if __name__ == "__main__":
