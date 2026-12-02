@@ -12,9 +12,9 @@ from narrative_pipeline.schemas import DialogueGraph, EthicalTag, OutcomeCategor
 
 
 BG_COLOR = "#160D2B"
-CARD_BG = "#251745"
+CARD_BG = "#1E293B"
 TEXT_COLOR = "#F8FAFC"
-MUTED_TEXT = "#C4B5FD"
+MUTED_TEXT = "#94A3B8"
 GOLD = "#FACC15"
 
 NODE_COLORS: Dict[str, str] = {
@@ -31,8 +31,8 @@ EDGE_COLORS: Dict[str, str] = {
     EthicalTag.ETHICAL.value: "#22C55E",
     EthicalTag.IMMORAL.value: "#EF4444",
     EthicalTag.DECEPTIVE.value: "#F97316",
-    EthicalTag.SHORTCUT.value: "#E879F9",
-    EthicalTag.NEUTRAL.value: "#A78BFA",
+    EthicalTag.SHORTCUT.value: "#A855F7",
+    EthicalTag.NEUTRAL.value: "#64748B",
 }
 
 
