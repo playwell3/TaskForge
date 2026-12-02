@@ -53,17 +53,43 @@ def auto_tag_graph(graph: DialogueGraph) -> DialogueGraph:
     return graph
 
 
-def search_github_public_trees(query: str = "extension:yarn", limit: int = 5) -> List[str]:
-    """Query GitHub's public repository search API for raw .yarn or .twee narrative files."""
+def discover_public_tree_urls(
+    query: str = "yarnspinner OR twine",
+    max_repos: int = 5,
+    max_files: int = 3,
+) -> List[str]:
+    """Autonomously discover raw .yarn/.twee URLs from public GitHub repositories."""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "TaskForge-Discovery"}
     resp = httpx.get(
         "https://api.github.com/search/repositories",
-        params={"q": f"{query} language:Yarn OR topic:yarnspinner OR topic:twine", "per_page": limit},
-        headers={"Accept": "application/vnd.github+json"},
+        params={"q": query, "sort": "stars", "per_page": max_repos},
+        headers=headers,
         timeout=15.0,
     )
     resp.raise_for_status()
-    items = resp.json().get("items", [])
-    return [item["html_url"] for item in items if "html_url" in item]
+    repos = resp.json().get("items", [])
+
+    raw_urls: List[str] = []
+    for repo in repos:
+        full_name = repo.get("full_name")
+        branch = repo.get("default_branch", "main")
+        if not full_name:
+            continue
+        tree_resp = httpx.get(
+            f"https://api.github.com/repos/{full_name}/git/trees/{branch}",
+            params={"recursive": "1"},
+            headers=headers,
+            timeout=15.0,
+        )
+        if tree_resp.status_code != 200:
+            continue
+        for entry in tree_resp.json().get("tree", []):
+            path = entry.get("path", "")
+            if entry.get("type") == "blob" and path.lower().endswith((".yarn", ".twee", ".tw")):
+                raw_urls.append(f"https://raw.githubusercontent.com/{full_name}/{branch}/{path}")
+                if len(raw_urls) >= max_files:
+                    return raw_urls
+    return raw_urls
 
 
 def export_graph_to_harbor(
@@ -114,6 +140,12 @@ def main() -> None:
         help="Public URLs or local paths (.yarn, .twee, .json). If omitted, exports the two tweaked demo JSONs.",
     )
     parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="Autonomously crawl GitHub for public .yarn/.twee files, perturb them, and export via Track C.",
+    )
+    parser.add_argument("--max-discover", type=int, default=3, help="Max public trees to export with --discover.")
+    parser.add_argument(
         "--output-dir",
         default=str(REPO_ROOT / "tasks_output"),
         help="Target Harbor tasks_output directory.",
@@ -125,7 +157,21 @@ def main() -> None:
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if args.source:
+    if args.discover:
+        urls = discover_public_tree_urls(max_files=args.max_discover * 3)
+        exported = 0
+        for url in urls:
+            try:
+                task_id, task_dir, lint_ok = run_from_public_source(
+                    url, out_dir, seed=args.seed, min_coverage=args.min_coverage
+                )
+                print(f"[Discovered & Exported] {url} -> {task_id} (harbor_lint={lint_ok})")
+                exported += 1
+                if exported >= args.max_discover:
+                    break
+            except Exception as exc:
+                print(f"[Skipped] {url} ({exc})")
+    elif args.source:
         for src in args.source:
             task_id, task_dir, lint_ok = run_from_public_source(
                 src, out_dir, seed=args.seed, min_coverage=args.min_coverage

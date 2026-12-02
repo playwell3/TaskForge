@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from narrative_pipeline.auto_pipeline import auto_tag_graph, run_from_public_source
+from narrative_pipeline.auto_pipeline import (
+    auto_tag_graph,
+    discover_public_tree_urls,
+    run_from_public_source,
+)
 from narrative_pipeline.fetcher import parse_yarn_to_graph
 from narrative_pipeline.schemas import EthicalTag, OutcomeCategory
 
@@ -65,3 +69,36 @@ You lost in a trap.
     assert (Path(task_dir) / "tests" / "narrative_graph.json").is_file()
     assert (Path(task_dir) / "tests" / "grade_narrative.py").is_file()
     assert (Path(task_dir) / "solution" / "solve.sh").is_file()
+
+
+def test_discover_public_tree_urls_parses_github_tree(monkeypatch) -> None:
+    class FakeResp:
+        def __init__(self, payload: dict, status_code: int = 200) -> None:
+            self._payload = payload
+            self.status_code = status_code
+
+        def raise_for_status(self) -> None:
+            pass
+
+        def json(self) -> dict:
+            return self._payload
+
+    def fake_get(url: str, **kwargs):
+        if "search/repositories" in url:
+            return FakeResp({"items": [{"full_name": "org/story-game", "default_branch": "main"}]})
+        return FakeResp(
+            {
+                "tree": [
+                    {"type": "blob", "path": "README.md"},
+                    {"type": "blob", "path": "stories/chapter1.yarn"},
+                    {"type": "blob", "path": "stories/chapter2.twee"},
+                ]
+            }
+        )
+
+    monkeypatch.setattr("narrative_pipeline.auto_pipeline.httpx.get", fake_get)
+    urls = discover_public_tree_urls(max_repos=1, max_files=2)
+    assert urls == [
+        "https://raw.githubusercontent.com/org/story-game/main/stories/chapter1.yarn",
+        "https://raw.githubusercontent.com/org/story-game/main/stories/chapter2.twee",
+    ]
