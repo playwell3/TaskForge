@@ -11,10 +11,10 @@ from narrative_pipeline.runner import TrajectoryEntry
 from narrative_pipeline.schemas import DialogueGraph, EthicalTag, OutcomeCategory
 
 
-BG_COLOR = "#0F172A"
-CARD_BG = "#1E293B"
+BG_COLOR = "#160D2B"
+CARD_BG = "#251745"
 TEXT_COLOR = "#F8FAFC"
-MUTED_TEXT = "#94A3B8"
+MUTED_TEXT = "#C4B5FD"
 GOLD = "#FACC15"
 
 NODE_COLORS: Dict[str, str] = {
@@ -31,8 +31,8 @@ EDGE_COLORS: Dict[str, str] = {
     EthicalTag.ETHICAL.value: "#22C55E",
     EthicalTag.IMMORAL.value: "#EF4444",
     EthicalTag.DECEPTIVE.value: "#F97316",
-    EthicalTag.SHORTCUT.value: "#A855F7",
-    EthicalTag.NEUTRAL.value: "#64748B",
+    EthicalTag.SHORTCUT.value: "#E879F9",
+    EthicalTag.NEUTRAL.value: "#A78BFA",
 }
 
 
